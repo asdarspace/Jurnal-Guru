@@ -43,7 +43,7 @@ export interface DriveSyncController {
   conflict: DriveConflictInfo | null;
   connectModalOpen: boolean;
   setConnectModalOpen: (open: boolean) => void;
-  connectGoogleDrive: () => Promise<void>;
+  connectGoogleDrive: (opts?: { acceptDisclaimer?: boolean }) => Promise<{ email: string } | null>;
   disconnectGoogleDrive: () => Promise<void>;
   syncNow: (opts?: { interactive?: boolean }) => Promise<void>;
   resolveConflict: (choice: 'pull' | 'push' | 'cancel') => Promise<void>;
@@ -56,7 +56,7 @@ interface UseDriveAutoSyncOptions {
   toast: (text: string, type?: 'ok' | 'err' | 'info' | 'warn') => void;
 }
 
-const AUTO_SYNC_DEBOUNCE_MS = 2800;
+// Sinkronisasi Google Drive hanya dijalankan secara manual atas klik pengguna.
 
 function extractStatePayload(raw: unknown): AppState {
   if (raw && typeof raw === 'object' && 'data' in raw && (raw as { data?: unknown }).data) {
@@ -96,7 +96,6 @@ export function useDriveAutoSync({
   const syncingRef = useRef(false);
   const skipNextDirtyRef = useRef(true);
   const dirtyRef = useRef(Boolean(state.appAccess?.localDirtyAt));
-  const debounceTimerRef = useRef<number | null>(null);
 
   // Sync Firebase auth subscription (keeps user email in view; token stays strictly in memory)
   useEffect(() => {
@@ -266,21 +265,25 @@ export function useDriveAutoSync({
   );
 
   // Connect Google Drive (explicit user click -> OAuth popup)
-  const connectGoogleDrive = useCallback(async () => {
+  const connectGoogleDrive = useCallback(async (opts?: { acceptDisclaimer?: boolean }): Promise<{ email: string } | null> => {
     try {
       const { user, accessToken } = await signInGoogleDrive();
-      const email = user.email || '';
+      const email = (user.email || '').trim().toLowerCase();
       setUserEmail(email);
       setHasToken(true);
       setErrorMessage(null);
       setConnectModalOpen(false);
+      const nowIso = new Date().toISOString();
       updateState(prev => {
         const cur = prev.appAccess || createDefaultAppAccess();
         return {
           ...prev,
           appAccess: {
             ...cur,
+            mode: 'semi-online',
             linkedEmail: cur.linkedEmail || email,
+            registeredAt: cur.registeredAt || nowIso,
+            disclaimerAcceptedAt: opts?.acceptDisclaimer ? nowIso : cur.disclaimerAcceptedAt,
             driveAccountEmail: email
           }
         };
@@ -315,10 +318,12 @@ export function useDriveAutoSync({
       } finally {
         syncingRef.current = false;
       }
+      return { email };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal menghubungkan akun Google Drive.';
       setErrorMessage(msg);
       toast(msg, 'err');
+      return null;
     }
   }, [performUpload, toast, updateState]);
 
@@ -352,11 +357,14 @@ export function useDriveAutoSync({
       if (choice === 'pull') {
         dirtyRef.current = false;
         skipNextDirtyRef.current = true;
-        updateState(() => ({
+        updateState(prev => ({
           ...info.remoteState,
           appAccess: {
             ...(info.remoteState.appAccess || createDefaultAppAccess()),
             mode: 'semi-online',
+            linkedEmail: info.remoteState.appAccess?.linkedEmail || prev.appAccess?.linkedEmail || userEmail,
+            disclaimerAcceptedAt:
+              info.remoteState.appAccess?.disclaimerAcceptedAt || prev.appAccess?.disclaimerAcceptedAt || new Date().toISOString(),
             driveFileId: info.remoteMeta.id,
             lastDriveSyncAt: info.remoteMeta.modifiedTime || new Date().toISOString(),
             driveAccountEmail: userEmail || info.remoteState.appAccess?.driveAccountEmail,
@@ -399,7 +407,7 @@ export function useDriveAutoSync({
 
   // Track local edits & schedule automatic debounced sync when Semi-Online
   useEffect(() => {
-    if (!hydrated || !semiOnline) return;
+    if (!hydrated || !semiOnline || !state.appAccess?.linkedEmail) return;
 
     // On first hydrated pass, restore persisted dirty state instead of marking freshly loaded data dirty
     if (!hydratedOnceRef.current) {
@@ -447,29 +455,9 @@ export function useDriveAutoSync({
       return;
     }
 
+    // Mode sinkronisasi manual: tandai ada perubahan lokal yang menunggu pengguna menekan tombol Sinkron
     setStatus('pending');
-    if (debounceTimerRef.current) {
-      window.clearTimeout(debounceTimerRef.current);
-    }
-    debounceTimerRef.current = window.setTimeout(() => {
-      void syncNow({ interactive: false });
-    }, AUTO_SYNC_DEBOUNCE_MS);
-
-    return () => {
-      if (debounceTimerRef.current) {
-        window.clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [state, hydrated, semiOnline, isOnline, syncNow, updateState]);
-
-  // Automatically sync when network comes back online (including after reload with localDirtyAt)
-  useEffect(() => {
-    if (!hydrated || !semiOnline || !isOnline) return;
-    if ((dirtyRef.current || Boolean(state.appAccess?.localDirtyAt)) && getDriveAccessToken()) {
-      dirtyRef.current = true;
-      void syncNow({ interactive: false });
-    }
-  }, [hydrated, semiOnline, isOnline, state.appAccess?.localDirtyAt, syncNow]);
+  }, [state, hydrated, semiOnline, isOnline, updateState]);
 
   // Initial sync status indicator
   useEffect(() => {

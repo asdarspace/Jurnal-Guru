@@ -179,7 +179,7 @@ function makeMinimalState(): AppState {
   };
 }
 
-describe('Domain Calculations — EduSpace ID', () => {
+describe('Domain Calculations — Jurnal Guru', () => {
   it('clamps behavior-linked scores cleanly between minScore and maxScore', () => {
     const cfg = { baseScore: 80, pointScale: 1, minScore: 0, maxScore: 100 };
     assert.equal(computeBehaviorLinkedScore(10, cfg), 90);
@@ -537,7 +537,7 @@ describe('Domain Calculations — EduSpace ID', () => {
     assert.ok(withNo.includes('Nomor: 001/SD-NH/2026'));
     assert.ok(withNo.includes('Tahun Ajaran 2026/2027 · Semester Ganjil'));
     assert.ok(withNo.includes('PDF Resmi'));
-    assert.ok(withNo.includes('EduSpace ID'));
+    assert.ok(withNo.includes('Jurnal Guru'));
 
     const withoutNo = buildWhatsAppSummaryText({
       title: 'Daftar Piket',
@@ -548,7 +548,7 @@ describe('Domain Calculations — EduSpace ID', () => {
       hideBrandFooter: true
     });
     assert.ok(!withoutNo.includes('Nomor:'));
-    assert.ok(!withoutNo.includes('EduSpace ID'));
+    assert.ok(!withoutNo.includes('Jurnal Guru'));
     assert.ok(!withoutNo.includes('Dikirim melalui'));
   });
 

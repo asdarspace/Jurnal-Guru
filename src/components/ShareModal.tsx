@@ -22,7 +22,7 @@ import {
   triggerBlobDownload
 } from '../utils/officialExport';
 import { BRAND_CONFIG } from '../config/brand';
-import { getAccentPalette, isSemiOnlineActive, isSupporterUnlocked, shouldHideBrandFooter } from '../domain/supporter';
+import { getAccentPalette, shouldHideBrandFooter } from '../domain/supporter';
 import { AppAccessState } from '../types';
 import { Logo } from './Logo';
 import { Modal } from './Modal';
@@ -32,8 +32,6 @@ interface ShareModalProps {
   onClose: () => void;
   toast: (text: string, type?: 'ok' | 'err' | 'info' | 'warn') => void;
   appAccess?: AppAccessState;
-  onOpenDonation?: () => void;
-  onMuteDonationPrompt?: () => void;
 }
 
 const FORMAT_OPTIONS: {
@@ -190,7 +188,7 @@ function CheckboxGroup({
   );
 }
 
-export function ShareModal({ doc, onClose, toast, appAccess, onOpenDonation, onMuteDonationPrompt }: ShareModalProps) {
+export function ShareModal({ doc, onClose, toast, appAccess }: ShareModalProps) {
   const [selectedFormat, setSelectedFormat] = useState<ShareFormat>('pdf');
   const [nomorSurat, setNomorSurat] = useState('');
   const [includeLetterhead, setIncludeLetterhead] = useState(true);
@@ -198,21 +196,17 @@ export function ShareModal({ doc, onClose, toast, appAccess, onOpenDonation, onM
   const [recipientPhone, setRecipientPhone] = useState('');
   const [busy, setBusy] = useState<'wa' | 'dl' | null>(null);
   const [showFilters, setShowFilters] = useState(true);
-  const [postExportTipVisible, setPostExportTipVisible] = useState(false);
   const [localHideFooter, setLocalHideFooter] = useState(false);
   const [selection, setSelection] = useState<ShareFilterSelection>(() => makeInitialSelection(doc));
 
-  const semiOnline = isSemiOnlineActive(appAccess);
-  const supporter = isSupporterUnlocked(appAccess);
-  const activeAccent = getAccentPalette(supporter ? appAccess?.accentTheme : 'emerald');
-  const activeHeaderStyle = supporter ? appAccess?.exportHeaderStyle || 'classic' : 'classic';
-  const effectiveHideFooter = semiOnline || (supporter && (localHideFooter || shouldHideBrandFooter(appAccess)));
+  const activeAccent = getAccentPalette(appAccess?.accentTheme || 'emerald');
+  const activeHeaderStyle = appAccess?.exportHeaderStyle || 'classic';
+  const effectiveHideFooter = localHideFooter;
 
   useEffect(() => {
     setSelection(makeInitialSelection(doc));
     setNomorSurat('');
     setShowFilters(true);
-    setPostExportTipVisible(false);
     setLocalHideFooter(shouldHideBrandFooter(appAccess));
   }, [doc, appAccess]);
 
@@ -265,7 +259,7 @@ export function ShareModal({ doc, onClose, toast, appAccess, onOpenDonation, onM
     includeLetterhead,
     includeSignatures: includeSignatures && effectiveDoc.includeSignatures !== false,
     recipientPhone: recipientPhone.trim(),
-    accentTheme: supporter ? appAccess?.accentTheme || 'emerald' : 'emerald',
+    accentTheme: appAccess?.accentTheme || 'emerald',
     headerStyle: activeHeaderStyle,
     hideBrandFooter: effectiveHideFooter
   };
@@ -276,9 +270,6 @@ export function ShareModal({ doc, onClose, toast, appAccess, onOpenDonation, onM
       const { blob, filename } = await generateOfficialBlob(effectiveDoc, selectedFormat, opts);
       triggerBlobDownload(blob, filename);
       toast(`Dokumen ${filename} berhasil diunduh`);
-      if (!supporter && !appAccess?.muteDonationPrompt) {
-        setPostExportTipVisible(true);
-      }
     } catch (err) {
       console.error('Export error:', err);
       toast('Gagal membuat file dokumen. Coba format lain.', 'err');
@@ -648,61 +639,15 @@ export function ShareModal({ doc, onClose, toast, appAccess, onOpenDonation, onM
             />
             Sertakan Kolom Tanda Tangan
           </label>
-          {!semiOnline && supporter && (
-            <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
-              <input
-                type="checkbox"
-                checked={localHideFooter}
-                onChange={e => setLocalHideFooter(e.target.checked)}
-              />
-              Hapus catatan kaki nama aplikasi
-            </label>
-          )}
+          <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={localHideFooter}
+              onChange={e => setLocalHideFooter(e.target.checked)}
+            />
+            Hapus catatan kaki nama aplikasi
+          </label>
         </div>
-
-        {semiOnline && (
-          <div
-            data-testid="share-semi-online-footer-note"
-            className="text-[11px] text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200 dark:border-slate-700"
-          >
-            Mode Semi Online aktif · Catatan kaki nama aplikasi dihapus otomatis pada setiap file hasil unduhan &amp; bagikan.
-          </div>
-        )}
-
-        {postExportTipVisible && !supporter && onOpenDonation && (
-          <div
-            data-testid="share-post-export-tip"
-            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-200"
-          >
-            <span>
-              Ingin menghapus catatan kaki nama aplikasi di file unduhan &amp; sinkron lintas perangkat?
-            </span>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onOpenDonation();
-                }}
-                className="font-bold text-[#0D6A56] dark:text-teal-300 hover:underline"
-              >
-                Pusat Saran &amp; Donasi
-              </button>
-              {onMuteDonationPrompt && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onMuteDonationPrompt();
-                    setPostExportTipVisible(false);
-                  }}
-                  className="text-slate-500 hover:underline"
-                >
-                  Jangan tampilkan lagi
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
     </Modal>
   );

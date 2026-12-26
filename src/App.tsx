@@ -6,13 +6,15 @@ import {
   Cloud,
   HeartHandshake,
   Home,
+  LogIn,
+  LogOut,
   Moon,
-  Printer,
   RefreshCw,
   Smartphone,
   Sun,
   User
 } from 'lucide-react';
+import { EmailLoginGate } from './components/EmailLoginGate';
 import { Logo } from './components/Logo';
 import { BRAND_CONFIG } from './config/brand';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
@@ -23,12 +25,12 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { ToastStack } from './components/Toast';
 import { buildNotifications } from './domain/calculations';
 import { useDriveAutoSync } from './hooks/useDriveAutoSync';
-import { loadAppState, saveAppState } from './storage/db';
+import { loadAppState, resetAppDatabase, saveAppState } from './storage/db';
 import { getDefaultState } from './storage/seed';
 import { AppState, MediaPreview, ToastMessage, ViewId } from './types';
 import { uid } from './utils/core';
 import { OfficialDocumentData } from './utils/officialExport';
-import { createDefaultAppAccess, isSemiOnlineActive, isSupporterUnlocked } from './domain/supporter';
+import { createDefaultAppAccess, upsertKnownAccount } from './domain/supporter';
 import { BerandaView } from './views/BerandaView';
 
 // Pemuatan bertahap agar bundle awal ringan & cepat dibuka di perangkat seluler
@@ -61,7 +63,7 @@ const VIEW_TITLES: Record<ViewId, string> = {
   cptpatp: 'Materi, RPM & CP/TP/ATP',
   notifikasi: 'Notifikasi',
   profil: 'Profil & Lembaga',
-  donasi: 'Pusat Saran & Donasi'
+  donasi: 'Donasi Sukarela'
 };
 
 export default function App() {
@@ -72,6 +74,7 @@ export default function App() {
   const [shareDoc, setShareDoc] = useState<OfficialDocumentData | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [kasusUnlocked, setKasusUnlocked] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const lockTimerRef = useRef<number | null>(null);
 
   // Load persisted IndexedDB state on mount
@@ -95,15 +98,13 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [state, hydrated]);
 
-  // Apply dark mode, large text, and supporter accent theme on <html>
+  // Apply dark mode, large text, and user-chosen accent theme on <html> (free for all users)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.theme === 'dark');
     document.documentElement.classList.toggle('large-text', state.settings.largeText);
-    const activeAccent = isSupporterUnlocked(state.appAccess)
-      ? state.appAccess?.accentTheme || 'emerald'
-      : 'emerald';
+    const activeAccent = state.appAccess?.accentTheme || 'emerald';
     document.documentElement.setAttribute('data-accent', activeAccent);
-  }, [state.theme, state.settings.largeText, state.appAccess]);
+  }, [state.theme, state.settings.largeText, state.appAccess?.accentTheme]);
 
   // Auto-lock Kasus & BK after 2 minutes in background
   useEffect(() => {
@@ -143,9 +144,58 @@ export default function App() {
   }, []);
 
   const driveSync = useDriveAutoSync({ state, hydrated, updateState, toast });
-  const semiOnline = isSemiOnlineActive(state.appAccess);
+  const hasRegisteredEmail = Boolean(state.appAccess?.linkedEmail && state.appAccess.linkedEmail.includes('@'));
   const notifCount = buildNotifications(state, kasusUnlocked).length;
   const viewProps = { state, updateState, navigate: setView, toast, openMedia: setMedia, openShare: setShareDoc, kasusUnlocked, setKasusUnlocked, driveSync };
+
+  const handleGoogleFirstLogin = useCallback(async () => {
+    const res = await driveSync.connectGoogleDrive({ acceptDisclaimer: true });
+    if (res?.email) {
+      updateState(prev => {
+        const cur = prev.appAccess || createDefaultAppAccess();
+        const knownAccounts = upsertKnownAccount(cur.knownAccounts, res.email, prev.profile.nama);
+        return {
+          ...prev,
+          appAccess: {
+            ...cur,
+            mode: 'semi-online',
+            linkedEmail: res.email,
+            disclaimerAcceptedAt: cur.disclaimerAcceptedAt || new Date().toISOString(),
+            knownAccounts,
+          },
+        };
+      });
+    }
+    return res;
+  }, [driveSync, updateState]);
+
+  const handleHeaderLogoutKeepData = useCallback(async () => {
+    setConfirmLogoutOpen(false);
+    if (driveSync.hasToken) {
+      await driveSync.disconnectGoogleDrive();
+    }
+    updateState(prev => {
+      const cur = prev.appAccess || createDefaultAppAccess();
+      return {
+        ...prev,
+        appAccess: {
+          ...cur,
+          linkedEmail: '',
+        },
+      };
+    });
+    toast('Berhasil keluar dari akun. Data lokal tetap aman di perangkat.', 'info');
+  }, [driveSync, toast, updateState]);
+
+  const handleHeaderLogoutClear = useCallback(async () => {
+    setConfirmLogoutOpen(false);
+    if (driveSync.hasToken) {
+      await driveSync.disconnectGoogleDrive();
+    }
+    const fresh = await resetAppDatabase();
+    updateState(() => fresh);
+    toast('Akun keluar & data lokal perangkat telah dibersihkan.', 'info');
+  }, [driveSync, toast, updateState]);
 
   const renderView = () => {
     switch (view) {
@@ -168,6 +218,26 @@ export default function App() {
   };
 
   const isPhoneFrame = state.settings.desktopFrame === 'phone';
+
+  if (!hydrated) {
+    return (
+      <div className="min-h-[100dvh] aurora-canvas flex items-center justify-center p-6 text-sm text-slate-600 dark:text-slate-300">
+        Memuat {BRAND_CONFIG.appName}...
+      </div>
+    );
+  }
+
+  if (!hasRegisteredEmail) {
+    return (
+      <>
+        <EmailLoginGate
+          onGoogleLogin={handleGoogleFirstLogin}
+          toast={toast}
+        />
+        <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
 
   return (
     <div className={isPhoneFrame ? 'min-h-[100dvh] bg-slate-200 dark:bg-slate-950 py-1' : 'min-h-[100dvh] aurora-canvas'}>
@@ -201,22 +271,20 @@ export default function App() {
 
           <div className="flex items-center gap-1 shrink-0">
             <PWAInstallButton variant="header" />
-            {!semiOnline && (
-              <button
-                type="button"
-                data-testid="header-donasi-btn"
-                onClick={() => setView('donasi')}
-                title="Pusat Saran & Donasi"
-                aria-label="Pusat Saran & Donasi"
-                className={`min-w-[38px] min-h-[38px] rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
-                  view === 'donasi'
-                    ? 'border-[#C9A227] bg-amber-50 dark:bg-amber-950/50 text-[#C9A227]'
-                    : 'border-[#C9A227]/45 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-[#C9A227]'
-                }`}
-              >
-                <HeartHandshake className="w-4 h-4 text-[#C9A227] dark:text-amber-400 shrink-0" />
-              </button>
-            )}
+            <button
+              type="button"
+              data-testid="header-donasi-btn"
+              onClick={() => setView('donasi')}
+              title="Donasi Sukarela"
+              aria-label="Donasi Sukarela"
+              className={`min-w-[38px] min-h-[38px] rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                view === 'donasi'
+                  ? 'border-[#C9A227] bg-amber-50 dark:bg-amber-950/50 text-[#C9A227]'
+                  : 'border-[#C9A227]/45 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 text-[#C9A227]'
+              }`}
+            >
+              <HeartHandshake className="w-4 h-4 text-[#C9A227] dark:text-amber-400 shrink-0" />
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -231,54 +299,62 @@ export default function App() {
             >
               <Smartphone className="w-4 h-4" />
             </button>
-            {semiOnline ? (
-              <button
-                type="button"
-                data-testid="header-sync-btn"
-                onClick={() => void driveSync.syncNow({ interactive: true })}
-                className="relative min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0D6A56] dark:text-teal-300"
-                title={
-                  driveSync.status === 'syncing'
-                    ? 'Menyinkronkan ke Google Drive...'
-                    : driveSync.status === 'offline'
-                      ? 'Offline — menunggu jaringan untuk sinkronisasi otomatis'
-                      : driveSync.status === 'needs-auth'
-                        ? 'Hubungkan Google Drive untuk sinkronisasi'
-                        : driveSync.status === 'conflict'
-                          ? 'Ada pembaruan di Google Drive'
-                          : driveSync.status === 'error'
-                            ? 'Sinkronisasi gagal — ketuk untuk mencoba lagi'
-                            : 'Sinkronkan ke Google Drive'
+            <button
+              type="button"
+              data-testid="header-sync-btn"
+              onClick={() => void driveSync.syncNow({ interactive: true })}
+              className="relative min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0D6A56] dark:text-teal-300"
+              title={
+                driveSync.status === 'syncing'
+                  ? 'Menyinkronkan ke Google Drive...'
+                  : driveSync.status === 'offline'
+                    ? 'Offline — sambungkan internet lalu ketuk untuk sinkron manual'
+                    : driveSync.status === 'needs-auth'
+                      ? 'Hubungkan Google Drive untuk sinkronisasi manual'
+                      : driveSync.status === 'conflict'
+                        ? 'Ada pembaruan di Google Drive'
+                        : driveSync.status === 'error'
+                          ? 'Sinkronisasi gagal — ketuk untuk mencoba lagi'
+                          : 'Sinkronisasi manual ke Google Drive'
+              }
+              aria-label="Sinkronisasi manual Google Drive"
+            >
+              <RefreshCw className={`w-4 h-4 ${driveSync.status === 'syncing' ? 'animate-spin' : ''}`} />
+              {(driveSync.status === 'pending' ||
+                driveSync.status === 'offline' ||
+                driveSync.status === 'needs-auth' ||
+                driveSync.status === 'conflict' ||
+                driveSync.status === 'error') && (
+                <span
+                  className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-[#0F1922] ${
+                    driveSync.status === 'error' || driveSync.status === 'conflict'
+                      ? 'bg-rose-500'
+                      : 'bg-amber-500'
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+            <button
+              type="button"
+              data-testid="header-auth-btn"
+              onClick={() => {
+                if (driveSync.hasToken) {
+                  setConfirmLogoutOpen(true);
+                } else {
+                  driveSync.setConnectModalOpen(true);
                 }
-                aria-label="Sinkronkan Google Drive"
-              >
-                <RefreshCw className={`w-4 h-4 ${driveSync.status === 'syncing' ? 'animate-spin' : ''}`} />
-                {(driveSync.status === 'pending' ||
-                  driveSync.status === 'offline' ||
-                  driveSync.status === 'needs-auth' ||
-                  driveSync.status === 'conflict' ||
-                  driveSync.status === 'error') && (
-                  <span
-                    className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-[#0F1922] ${
-                      driveSync.status === 'error' || driveSync.status === 'conflict'
-                        ? 'bg-rose-500'
-                        : 'bg-amber-500'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
-                title="Cetak A4"
-                aria-label="Cetak A4"
-              >
-                <Printer className="w-4 h-4" />
-              </button>
-            )}
+              }}
+              className="min-w-[38px] min-h-[38px] rounded-xl flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+              title={driveSync.hasToken ? 'Keluar Akun (Logout)' : 'Masuk dengan Google (Login)'}
+              aria-label={driveSync.hasToken ? 'Keluar Akun (Logout)' : 'Masuk dengan Google (Login)'}
+            >
+              {driveSync.hasToken ? (
+                <LogOut className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              ) : (
+                <LogIn className="w-4 h-4 text-[#0D6A56] dark:text-teal-300" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => updateState(p => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }))}
@@ -358,13 +434,6 @@ export default function App() {
             onClose={() => setShareDoc(null)}
             toast={toast}
             appAccess={state.appAccess}
-            onOpenDonation={() => setView('donasi')}
-            onMuteDonationPrompt={() =>
-              updateState(prev => {
-                const cur = prev.appAccess || createDefaultAppAccess();
-                return { ...prev, appAccess: { ...cur, muteDonationPrompt: true } };
-              })
-            }
           />
         </Suspense>
       )}
@@ -373,17 +442,17 @@ export default function App() {
       <Modal
         open={driveSync.connectModalOpen}
         title="Hubungkan Google Drive"
-        subtitle="Sinkronisasi otomatis lintas perangkat ke Google Drive pribadi Anda"
+        subtitle="Sinkronisasi manual lintas perangkat ke Google Drive pribadi Anda"
         onClose={() => driveSync.setConnectModalOpen(false)}
       >
         <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
           <div className="flex items-start gap-3 p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/40 border border-teal-200/80 dark:border-teal-800/60">
             <Cloud className="w-5 h-5 text-[#0D6A56] dark:text-teal-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">Penyimpanan Pribadi &amp; Offline-First</div>
+              <div className="font-bold text-slate-900 dark:text-white">Penyimpanan Pribadi &amp; Sinkron Manual</div>
               <p>
-                Data tetap tersimpan otomatis di perangkat saat offline dan akan disinkronkan ke file{' '}
-                <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda begitu internet aktif kembali.
+                Data tersimpan otomatis di perangkat Anda. Ketuk ikon <strong>Sinkron</strong> di atas kapan saja saat online untuk menyinkronkan ke file{' '}
+                <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda.
               </p>
             </div>
           </div>
@@ -456,6 +525,43 @@ export default function App() {
               className="px-3.5 py-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold"
             >
               Batal
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Header Logout Confirmation Modal */}
+      <Modal
+        open={confirmLogoutOpen}
+        title="Keluar dari Akun"
+        subtitle={driveSync.userEmail || state.appAccess?.linkedEmail || ''}
+        onClose={() => setConfirmLogoutOpen(false)}
+      >
+        <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p>
+            Pilih apakah Anda ingin menyimpan data lokal di perangkat ini atau sekaligus membersihkan data lokal (disarankan pada perangkat bersama).
+          </p>
+          <div className="flex flex-col sm:flex-row justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmLogoutOpen(false)}
+              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleHeaderLogoutKeepData()}
+              className="px-4 py-2.5 rounded-xl accent-btn font-bold"
+            >
+              Keluar (Simpan Data Lokal)
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleHeaderLogoutClear()}
+              className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold"
+            >
+              Keluar &amp; Hapus Data Lokal
             </button>
           </div>
         </div>

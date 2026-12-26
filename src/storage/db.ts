@@ -1,8 +1,8 @@
 import Dexie, { Table } from 'dexie';
 import { BRAND_CONFIG } from '../config/brand';
 import { DEFAULT_POINT_TYPES, DEFAULT_SUBJECTS, DEFAULT_WEIGHTS } from '../constants';
-import { createDefaultAppAccess, generateActivationRequestCode } from '../domain/supporter';
-import { AccentThemeId, AppAccessState, AppState, ClassItem, DonationRecord, ExportHeaderStyle, School } from '../types';
+import { createDefaultAppAccess, readKnownAccountsFromStorage } from '../domain/supporter';
+import { AccentThemeId, AppAccessState, AppState, ClassItem, ExportHeaderStyle, KnownAccount, School } from '../types';
 import { getDefaultState } from './seed';
 
 interface KVRecord {
@@ -244,38 +244,46 @@ export function normalizeState(raw: unknown): AppState {
 
 function normalizeAppAccess(raw: unknown): AppAccessState {
   const def = createDefaultAppAccess();
-  if (!raw || typeof raw !== 'object') return def;
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...def,
+      knownAccounts: readKnownAccountsFromStorage(),
+    };
+  }
   const a = raw as Record<string, unknown>;
-  const linkedEmail = typeof a.linkedEmail === 'string' ? a.linkedEmail.trim() : '';
+  const linkedEmail = typeof a.linkedEmail === 'string' ? a.linkedEmail.trim().toLowerCase() : '';
   const rawTheme = String(a.accentTheme || 'emerald');
   const accentTheme: AccentThemeId =
     rawTheme === 'ocean' || rawTheme === 'slate' || rawTheme === 'amber' ? rawTheme : 'emerald';
   const rawHeader = String(a.exportHeaderStyle || 'classic');
   const exportHeaderStyle: ExportHeaderStyle =
     rawHeader === 'minimal' || rawHeader === 'academic' ? rawHeader : 'classic';
-  const mode = a.mode === 'semi-online' ? 'semi-online' : 'offline';
-  const rawStatus = String(a.donationStatus || 'none');
-  const donationStatus =
-    rawStatus === 'pending' || rawStatus === 'verified' ? rawStatus : 'none';
-  const requestCode =
-    typeof a.activationRequestCode === 'string' && a.activationRequestCode.trim()
-      ? a.activationRequestCode.trim()
-      : generateActivationRequestCode(linkedEmail || undefined);
-  const donationHistory = Array.isArray(a.donationHistory)
-    ? (a.donationHistory as DonationRecord[]).filter(
-        it => it && typeof it === 'object' && typeof it.id === 'string'
+  const knownFromState = Array.isArray(a.knownAccounts)
+    ? (a.knownAccounts as KnownAccount[]).filter(
+        it => it && typeof it === 'object' && typeof it.email === 'string' && it.email.includes('@')
       )
     : [];
+  const mergedMap = new Map<string, KnownAccount>();
+  for (const item of [...knownFromState, ...readKnownAccountsFromStorage()]) {
+    const key = item.email.trim().toLowerCase();
+    if (!mergedMap.has(key)) {
+      mergedMap.set(key, {
+        email: key,
+        name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : undefined,
+        lastLoginAt: typeof item.lastLoginAt === 'string' && item.lastLoginAt ? item.lastLoginAt : new Date().toISOString(),
+      });
+    }
+  }
   return {
-    mode,
+    mode: 'semi-online',
     linkedEmail,
-    activationRequestCode: requestCode,
-    donationStatus,
+    registeredAt: typeof a.registeredAt === 'string' && a.registeredAt ? a.registeredAt : undefined,
+    disclaimerAcceptedAt:
+      typeof a.disclaimerAcceptedAt === 'string' && a.disclaimerAcceptedAt ? a.disclaimerAcceptedAt : undefined,
+    knownAccounts: Array.from(mergedMap.values()).slice(0, 10),
     accentTheme,
     exportHeaderStyle,
-    hideBrandFooter: mode === 'semi-online' ? true : Boolean(a.hideBrandFooter),
-    donationHistory,
-    muteDonationPrompt: Boolean(a.muteDonationPrompt),
+    hideBrandFooter: Boolean(a.hideBrandFooter),
     lastDriveSyncAt: typeof a.lastDriveSyncAt === 'string' && a.lastDriveSyncAt ? a.lastDriveSyncAt : undefined,
     driveFileId: typeof a.driveFileId === 'string' && a.driveFileId ? a.driveFileId : undefined,
     driveAccountEmail: typeof a.driveAccountEmail === 'string' && a.driveAccountEmail ? a.driveAccountEmail : undefined,

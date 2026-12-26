@@ -166,7 +166,7 @@ export async function uploadStateToDrive(
   existingFileId?: string
 ): Promise<DriveFileMeta> {
   const payload = JSON.stringify({
-    app: 'EduSpace ID',
+    app: 'Jurnal Guru',
     version: state.schemaVersion,
     exportedAt: new Date().toISOString(),
     data: state

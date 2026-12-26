@@ -10,11 +10,13 @@ export interface ChangelogEntry {
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.1.0',
-    date: '2026-12-25',
+    date: '2026-12-26',
     notes: [
-      'Pembaruan identitas resmi menjadi EduSpace ID dengan logo baru yang bersih dan tajam.',
-      'Penambahan Pusat Donasi & Apresiasi Pendukung (QRIS, rekening manual, dan alur konfirmasi WhatsApp).',
-      'Bonus pendukung: 4 pilihan tema aksen, 3 gaya kop dokumen resmi, dan opsi sembunyikan catatan kaki merek (otomatis terhapus bagi pengguna Semi Online).',
+      'Pembaruan nama dan logo resmi menjadi Jurnal Guru — Aplikasi Digital.',
+      'Tampilan halaman masuk disederhanakan: langsung masuk dengan Google (sinkron Google Drive pribadi).',
+      'Tombol Login/Logout menggantikan ikon printer di header; tombol Sinkron kini khusus untuk sinkronisasi manual ke Google Drive.',
+      'Aplikasi bersifat publik, gratis sepenuhnya, dan murni donasi sukarela tanpa aktivasi maupun fasilitas khusus pasca-donasi.',
+      'Pernyataan Penafian Tanggung Jawab (Disclaimer) tersedia di menu Profil → Akun & Lembaga.',
     ],
   },
   {

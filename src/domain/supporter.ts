@@ -93,112 +93,47 @@ export function getAccentPalette(id?: AccentThemeId): AccentThemePalette {
   return ACCENT_THEMES.find(t => t.id === id) || ACCENT_THEMES[0];
 }
 
+/**
+ * Semua pengguna bersifat publik, gratis, dan langsung aktif dalam Mode Semi-Online
+ * (penyimpanan lokal perangkat + Google Drive pribadi masing-masing pengguna).
+ */
 export function createDefaultAppAccess(): AppAccessState {
   return {
-    mode: 'offline',
+    mode: 'semi-online',
     linkedEmail: '',
-    activationRequestCode: generateActivationRequestCode(),
-    donationStatus: 'none',
+    registeredAt: undefined,
+    disclaimerAcceptedAt: undefined,
+    knownAccounts: [],
     accentTheme: 'emerald',
     exportHeaderStyle: 'classic',
     hideBrandFooter: false,
-    donationHistory: [],
-    muteDonationPrompt: false,
   };
-}
-
-/**
- * Menghasilkan Kode Permintaan Aktivasi unik (format ES-XXXX-XX).
- * Jika email diberikan, kode dibuat deterministik dari email agar konsisten di semua perangkat.
- */
-export function generateActivationRequestCode(email?: string): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const cleanEmail = (email || '').trim().toLowerCase();
-
-  if (cleanEmail) {
-    let hash = 2166136261;
-    for (let i = 0; i < cleanEmail.length; i++) {
-      hash ^= cleanEmail.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    let hash2 = 5381;
-    for (let i = 0; i < cleanEmail.length; i++) {
-      hash2 = Math.imul(hash2, 33) ^ cleanEmail.charCodeAt(i);
-    }
-    const combined = `${Math.abs(hash >>> 0).toString(36)}${Math.abs(hash2 >>> 0).toString(36)}`;
-    let code = '';
-    for (let i = 0; i < 6; i++) {
-      const ch = combined.charCodeAt(i % combined.length) + i * 7;
-      code += alphabet[ch % alphabet.length];
-    }
-    return `ES-${code.slice(0, 4)}-${code.slice(4, 6)}`;
-  }
-
-  let randomPart = '';
-  for (let i = 0; i < 6; i++) {
-    const idx = Math.floor(Math.random() * alphabet.length);
-    randomPart += alphabet[idx];
-  }
-  return `ES-${randomPart.slice(0, 4)}-${randomPart.slice(4, 6)}`;
-}
-
-/**
- * Menghasilkan Kode Aktivasi Mode Semi-Online (format ACT-XXXX-XXXX) yang terikat ke email pengguna.
- * Catatan: karena aplikasi berjalan zero-cost tanpa server backend, verifikasi dilakukan secara lokal
- * agar alur offline -> konfirmasi WA -> aktivasi di aplikasi dapat berjalan tuntas.
- */
-export function computeActivationKey(email: string): string {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const reqCode = generateActivationRequestCode(email).replace(/[^A-Z0-9]/g, '');
-  const seed = `EDUSPACE::SEMI::${email.trim().toLowerCase()}::${reqCode}`;
-  let h1 = 0x811c9dc5;
-  let h2 = 0x9e3779b9;
-  for (let i = 0; i < seed.length; i++) {
-    const c = seed.charCodeAt(i);
-    h1 ^= c;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= c + i * 31;
-    h2 = Math.imul(h2, 0x85ebca6b);
-  }
-  const mix = `${(h1 >>> 0).toString(36).padStart(7, '0')}${(h2 >>> 0).toString(36).padStart(7, '0')}`.toUpperCase();
-  let key = '';
-  for (let i = 0; i < 8; i++) {
-    const idx = (mix.charCodeAt(i % mix.length) + i * 11 + reqCode.charCodeAt(i % reqCode.length)) % alphabet.length;
-    key += alphabet[idx];
-  }
-  return `ACT-${key.slice(0, 4)}-${key.slice(4, 8)}`;
-}
-
-export function verifyActivationKey(email: string, inputKey: string): boolean {
-  if (!isValidEmailBasic(email)) return false;
-  const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const expected = norm(computeActivationKey(email));
-  const actual = norm(inputKey);
-  return actual.length === expected.length && actual === expected;
 }
 
 export function isValidEmailBasic(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-export function isSemiOnlineActive(appAccess?: Partial<AppAccessState> | null): boolean {
-  return appAccess?.mode === 'semi-online';
-}
-
-export function isSupporterUnlocked(appAccess?: Partial<AppAccessState> | null): boolean {
-  return appAccess?.mode === 'semi-online' || appAccess?.donationStatus === 'verified';
+/**
+ * Mode Semi-Online selalu aktif untuk seluruh pengguna (gratis & publik, tanpa aktivasi).
+ */
+export function isSemiOnlineActive(_appAccess?: Partial<AppAccessState> | null): boolean {
+  return true;
 }
 
 /**
- * Menentukan apakah catatan kaki (nama aplikasi) dihapus dari file hasil download/bagikan.
- * - Bagi pengguna Semi Online: OTOMATIS TRUE (selalu dihapus).
- * - Bagi pendukung terverifikasi offline: mengikuti preferensi hideBrandFooter.
+ * Seluruh pilihan tampilan (4 tema aksen, 3 gaya kop, opsi catatan kaki) terbuka gratis
+ * bagi semua pengguna tanpa syarat donasi.
+ */
+export function isSupporterUnlocked(_appAccess?: Partial<AppAccessState> | null): boolean {
+  return true;
+}
+
+/**
+ * Mengikuti preferensi masing-masing pengguna secara bebas.
  */
 export function shouldHideBrandFooter(appAccess?: Partial<AppAccessState> | null): boolean {
-  if (!appAccess) return false;
-  if (appAccess.mode === 'semi-online') return true;
-  if (appAccess.donationStatus === 'verified' && appAccess.hideBrandFooter) return true;
-  return false;
+  return Boolean(appAccess?.hideBrandFooter);
 }
 
 export function formatRupiah(amount: number): string {
@@ -208,32 +143,75 @@ export function formatRupiah(amount: number): string {
 
 export function buildDonationWhatsAppUrl(input: {
   adminWa: string;
-  email: string;
-  requestCode: string;
-  amount: number;
-  method: string;
-  teacherName?: string;
+  amount?: number;
   note?: string;
   appName?: string;
 }): string {
   const digits = input.adminWa.replace(/\D/g, '');
   const waNumber = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
   const appName = input.appName || BRAND_CONFIG.appName;
-  const lines = [
-    `Halo Admin ${appName},`,
-    'Saya ingin mengirim konfirmasi donasi & permohonan aktivasi Mode Semi-Online (Google Drive multi-perangkat).',
-    '',
-    `ID Permintaan: ${input.requestCode}`,
-    `Email Akun Google: ${input.email.trim()}`,
-    `Nama: ${(input.teacherName || '-').trim()}`,
-    `Nominal Donasi: ${formatRupiah(input.amount)}`,
-    `Metode: ${input.method}`,
-  ];
-  if (input.note && input.note.trim()) {
-    lines.push(`Catatan: ${input.note.trim()}`);
+  const lines = [`Halo Admin ${appName},`];
+  if (input.amount && input.amount > 0) {
+    lines.push(`Saya ingin menyampaikan donasi sukarela sebesar ${formatRupiah(input.amount)}.`);
+  } else {
+    lines.push('Saya ingin menyapa dan menyampaikan masukan atau pesan untuk pengembang.');
   }
-  lines.push('');
-  lines.push('Bukti transfer/QRIS akan saya lampirkan di pesan ini. Terima kasih.');
+  if (input.note && input.note.trim()) {
+    lines.push(`Pesan: ${input.note.trim()}`);
+  }
+  lines.push('Terima kasih.');
   const base = waNumber ? `https://wa.me/${waNumber}` : 'https://wa.me/';
   return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+const KNOWN_ACCOUNTS_STORAGE_KEY = 'eduspaceid_known_accounts_v1';
+
+export function readKnownAccountsFromStorage(): { email: string; name?: string; lastLoginAt: string }[] {
+  try {
+    const raw = window.localStorage.getItem(KNOWN_ACCOUNTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is { email: string; name?: string; lastLoginAt: string } =>
+          Boolean(item && typeof item === 'object' && typeof item.email === 'string' && isValidEmailBasic(item.email))
+      )
+      .slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+export function upsertKnownAccount(
+  existing: { email: string; name?: string; lastLoginAt: string }[] | undefined,
+  email: string,
+  name?: string
+): { email: string; name?: string; lastLoginAt: string }[] {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanName = name?.trim() || undefined;
+  const merged = [...(existing || []), ...readKnownAccountsFromStorage()];
+  const map = new Map<string, { email: string; name?: string; lastLoginAt: string }>();
+  for (const item of merged) {
+    const key = item.email.trim().toLowerCase();
+    if (!isValidEmailBasic(key)) continue;
+    if (!map.has(key)) {
+      map.set(key, { email: key, name: item.name, lastLoginAt: item.lastLoginAt });
+    }
+  }
+  const prev = map.get(cleanEmail);
+  map.set(cleanEmail, {
+    email: cleanEmail,
+    name: cleanName || prev?.name,
+    lastLoginAt: new Date().toISOString(),
+  });
+  const list = Array.from(map.values())
+    .sort((a, b) => Date.parse(b.lastLoginAt || '0') - Date.parse(a.lastLoginAt || '0'))
+    .slice(0, 10);
+  try {
+    window.localStorage.setItem(KNOWN_ACCOUNTS_STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage quota / privacy mode failures
+  }
+  return list;
 }

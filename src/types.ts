@@ -411,16 +411,25 @@ export interface DonationRecord {
   note?: string;
 }
 
+export interface KnownAccount {
+  email: string;
+  name?: string;
+  lastLoginAt: string;
+}
+
 export interface AppAccessState {
   mode: AppAccessMode;
   linkedEmail: string;
-  activationRequestCode: string;
-  donationStatus: DonationStatus;
+  registeredAt?: string;
+  disclaimerAcceptedAt?: string;
+  knownAccounts?: KnownAccount[];
+  activationRequestCode?: string;
+  donationStatus?: DonationStatus;
   accentTheme: AccentThemeId;
   exportHeaderStyle: ExportHeaderStyle;
   hideBrandFooter: boolean;
-  donationHistory: DonationRecord[];
-  muteDonationPrompt: boolean;
+  donationHistory?: DonationRecord[];
+  muteDonationPrompt?: boolean;
   lastDriveSyncAt?: string;
   driveFileId?: string;
   driveAccountEmail?: string;

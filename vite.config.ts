@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'EduSpace ID — Asisten Guru Indonesia',
-          short_name: 'EduSpace ID',
+          name: 'Jurnal Guru — Aplikasi Digital',
+          short_name: 'Jurnal Guru',
           description:
-            'Aplikasi administrasi guru, presensi, buku nilai, leger, jadwal multi-lembaga, modul/RPM, bank soal, dan alat simulasi mengajar berbasis offline-first.',
+            'Aplikasi digital administrasi guru, presensi, buku nilai, leger, jadwal multi-lembaga, modul/RPM, bank soal, dan alat simulasi mengajar yang gratis, bersifat publik, dan semi-online.',
           theme_color: '#0D6A56',
           background_color: '#F4F7F6',
           display: 'standalone',
@@ -88,10 +88,10 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/assets\/aistudio\/Logo_32999ccd\.webp$/i,
+              urlPattern: /\/assets\/aistudio\/Logo_Jurnal_Guru_ee7f09a3\.png$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'eduspace-brand-logo-cache',
+                cacheName: 'jurnal-guru-brand-logo-cache',
                 expiration: {
                   maxEntries: 2,
                   maxAgeSeconds: 60 * 60 * 24 * 365,

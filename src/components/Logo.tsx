@@ -10,7 +10,7 @@ interface LogoProps {
 export const DEFAULT_APP_LOGO_SRC = BRAND_CONFIG.logoSrc;
 
 /**
- * Logo resmi EduSpace ID (atau logo lembaga kustom yang diunggah pengguna).
+ * Logo resmi Jurnal Guru (atau logo lembaga kustom yang diunggah pengguna).
  */
 export function Logo({ size = 38, customDataUrl, className = '', rounded = '2xl' }: LogoProps) {
   const isCustom = Boolean(customDataUrl && customDataUrl.startsWith('data:'));
@@ -24,7 +24,7 @@ export function Logo({ size = 38, customDataUrl, className = '', rounded = '2xl'
       height={size}
       alt={`Logo ${BRAND_CONFIG.appName}`}
       referrerPolicy="no-referrer"
-      className={`${isCustom ? 'object-cover' : 'object-contain p-0.5'} shrink-0 shadow-sm ring-1 ring-black/10 dark:ring-white/15 bg-white ${radiusClass} ${className}`}
+      className={`object-cover shrink-0 shadow-sm ring-1 ring-black/10 dark:ring-white/15 bg-[#0B182E] ${radiusClass} ${className}`}
       style={{ width: size, height: size }}
     />
   );

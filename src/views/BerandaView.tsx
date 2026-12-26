@@ -40,7 +40,6 @@ import {
   type ActiveTeacherRole
 } from '../domain/calculations';
 import { BRAND_CONFIG } from '../config/brand';
-import { isSemiOnlineActive } from '../domain/supporter';
 import heroEduBg from '../assets/images/eduspace_hero_bg.jpg';
 import { ViewId } from '../types';
 import { downloadTextFile, fmtDate, getActiveSchedDay, getTodayISO } from '../utils/core';
@@ -317,21 +316,19 @@ export function BerandaView({ state, updateState, navigate, openMedia, openShare
           <div className="absolute right-4 -top-12 w-56 h-40 rounded-full bg-cyan-300/16 blur-3xl" />
         </div>
 
-        {/* Offline-only Donasi shortcut at top-right of Hero card */}
-        {!isSemiOnlineActive(state.appAccess) && (
-          <button
-            type="button"
-            data-testid="hero-donasi-btn"
-            onClick={() => navigate('donasi')}
-            className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-950/45 hover:bg-slate-950/65 backdrop-blur-md border border-[#F5E08E]/55 text-[#F7E59D] text-xs font-bold shadow-lg transition-colors whitespace-nowrap"
-            aria-label="Donasi"
-          >
-            <HeartHandshake className="w-4 h-4 text-[#F2D371] shrink-0" />
-            <span>Donasi</span>
-          </button>
-        )}
+        {/* Pure voluntary Donasi shortcut at top-right of Hero card */}
+        <button
+          type="button"
+          data-testid="hero-donasi-btn"
+          onClick={() => navigate('donasi')}
+          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-950/45 hover:bg-slate-950/65 backdrop-blur-md border border-[#F5E08E]/55 text-[#F7E59D] text-xs font-bold shadow-lg transition-colors whitespace-nowrap"
+          aria-label="Donasi"
+        >
+          <HeartHandshake className="w-4 h-4 text-[#F2D371] shrink-0" />
+          <span>Donasi</span>
+        </button>
 
-        <div className={`relative z-10 teacher-hero-layout ${!isSemiOnlineActive(state.appAccess) ? 'pt-7 sm:pt-0 sm:pr-28' : ''}`}>
+        <div className="relative z-10 teacher-hero-layout pt-7 sm:pt-0 sm:pr-28">
           {/* Teacher Avatar with futuristic crisp gold-cyan frame */}
           <div className="relative shrink-0 mx-auto sm:mx-0">
             <div className="absolute -inset-1.5 rounded-[26px] bg-gradient-to-br from-[#F5E08E]/65 via-teal-300/35 to-cyan-400/45 blur-[6px] opacity-80 pointer-events-none" />

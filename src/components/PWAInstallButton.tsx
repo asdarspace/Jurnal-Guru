@@ -216,7 +216,7 @@ function ChromeInstallGuideModal({
         <figure className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
           <img
             src={chromeInstallGuideImg}
-            alt="Ilustrasi 3 langkah memasang EduSpace ID di Google Chrome"
+            alt="Ilustrasi 3 langkah memasang Jurnal Guru di Google Chrome"
             className="w-full h-auto object-cover"
           />
           <figcaption className="px-3 py-2 text-[11px] text-center text-slate-600 dark:text-slate-300 border-t border-slate-200/80 dark:border-slate-700/80">

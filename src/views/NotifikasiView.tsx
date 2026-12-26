@@ -60,7 +60,7 @@ export function NotifikasiView({ state, updateState, navigate, toast, kasusUnloc
                 meta: [{ label: 'Tanggal', value: today }, { label: 'Jumlah Item', value: String(items.length) }],
                 columns: ['No', 'Judul', 'Keterangan'],
                 rows: items.map((n, i) => [i + 1, n.title, n.desc]),
-                fileBaseName: `pengingat-eduspaceid-${today}`,
+                fileBaseName: `pengingat-jurnalguru-${today}`,
                 whatsappIntro: `Berikut ringkasan pengingat & tindak lanjut per ${today}.`,
                 includeSignatures: false
               })

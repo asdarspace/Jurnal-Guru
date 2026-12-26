@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
   Archive,
-  Award,
   BookOpen,
+  Check,
   Cloud,
   Download,
   Edit3,
@@ -10,12 +10,15 @@ import {
   Heart,
   Lock,
   LogOut,
+  Mail,
   Maximize2,
+  Palette,
   Plus,
   RefreshCw,
   RotateCcw,
   School as SchoolIcon,
   Share2,
+  ShieldAlert,
   Trash2,
   Upload,
   UserCheck
@@ -26,8 +29,14 @@ import { Logo } from '../components/Logo';
 import { Modal } from '../components/Modal';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { UpdateFacilityCard } from '../components/UpdateFacilityCard';
-import { BRAND_CONFIG } from '../config/brand';
-import { isSemiOnlineActive, isSupporterUnlocked } from '../domain/supporter';
+import { APP_DISCLAIMER, BRAND_CONFIG } from '../config/brand';
+import {
+  ACCENT_THEMES,
+  createDefaultAppAccess,
+  EXPORT_HEADER_STYLES,
+  isValidEmailBasic,
+  upsertKnownAccount
+} from '../domain/supporter';
 import { SCHOOL_LEVELS_MADRASAH, SCHOOL_LEVELS_SEKOLAH } from '../constants';
 import {
   deleteSubjectWithRefs,
@@ -87,6 +96,56 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
   const [confirmReset, setConfirmReset] = useState(false);
   const [promoteModalOpen, setPromoteModalOpen] = useState(false);
   const [profilTab, setProfilTab] = useState<'akun' | 'akademik' | 'sinkron' | 'sistem'>('akun');
+  const [accountEmailInput, setAccountEmailInput] = useState(state.appAccess?.linkedEmail || '');
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+
+  const handleSaveAccountEmail = () => {
+    const cleanEmail = accountEmailInput.trim().toLowerCase();
+    if (!isValidEmailBasic(cleanEmail)) {
+      toast('Masukkan alamat email yang valid.', 'warn');
+      return;
+    }
+    updateState(prev => {
+      const cur = prev.appAccess || createDefaultAppAccess();
+      const knownAccounts = upsertKnownAccount(cur.knownAccounts, cleanEmail, prev.profile.nama);
+      return {
+        ...prev,
+        appAccess: {
+          ...cur,
+          mode: 'semi-online',
+          linkedEmail: cleanEmail,
+          registeredAt: cur.registeredAt || new Date().toISOString(),
+          knownAccounts,
+        },
+      };
+    });
+    toast(`Akun email aktif diperbarui ke ${cleanEmail}`);
+  };
+
+  const handleLogoutKeepData = () => {
+    setConfirmLogoutOpen(false);
+    updateState(prev => {
+      const cur = prev.appAccess || createDefaultAppAccess();
+      return {
+        ...prev,
+        appAccess: {
+          ...cur,
+          linkedEmail: '',
+        },
+      };
+    });
+    toast('Berhasil keluar dari akun. Data lokal tetap aman di perangkat.', 'info');
+  };
+
+  const handleLogoutAndClear = async () => {
+    setConfirmLogoutOpen(false);
+    if (driveSync?.hasToken) {
+      await driveSync.disconnectGoogleDrive();
+    }
+    const fresh = await resetAppDatabase();
+    updateState(() => fresh);
+    toast('Akun keluar & data lokal perangkat telah dibersihkan.', 'info');
+  };
 
   const openAddSchool = () => {
     setSchForm({
@@ -863,8 +922,8 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
       </section>
       )}
 
-      {/* 4a. Sinkronisasi Google Drive (Khusus Semi-Online) */}
-      {profilTab === 'sinkron' && isSemiOnlineActive(state.appAccess) && driveSync && (
+      {/* 4a. Sinkronisasi Google Drive (Semi-Online — Gratis & Publik) */}
+      {profilTab === 'sinkron' && driveSync && (
         <section
           data-testid="profil-drive-sync-card"
           className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 text-xs"
@@ -882,7 +941,7 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
                   : driveSync.status === 'synced'
                     ? 'Tersinkron'
                     : driveSync.status === 'pending'
-                      ? 'Menunggu unggah otomatis'
+                      ? 'Ada perubahan lokal (ketuk Sinkron Sekarang)'
                       : driveSync.status === 'conflict'
                         ? 'Perlu konfirmasi versi'
                         : driveSync.status === 'error'
@@ -891,8 +950,8 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
             </span>
           </div>
           <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-            Seluruh data yang diinput saat offline tersimpan otomatis di perangkat dan disinkronkan ke file{' '}
-            <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda saat jaringan internet aktif kembali.
+            Data tersimpan otomatis di perangkat Anda. Ketuk tombol <strong>Sinkron Sekarang</strong> (atau ikon Sinkron di header) saat online untuk menyinkronkan secara manual ke file{' '}
+            <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda.
             {driveSync.lastSyncedAt && (
               <>
                 {' '}Sinkronisasi terakhir:{' '}
@@ -944,40 +1003,248 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
         </section>
       )}
 
-      {/* 4b. Pusat Saran & Donasi & Status Mode */}
-      {profilTab === 'akun' && (
-      <section
-        data-testid="profil-donasi-card"
-        className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-      >
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
-            {isSupporterUnlocked(state.appAccess) ? (
-              <Award className="w-4 h-4 accent-text shrink-0" />
-            ) : (
-              <Heart className="w-4 h-4 accent-text shrink-0" />
-            )}
-            <span>Status Mode &amp; Pusat Saran &amp; Donasi</span>
-          </div>
-          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-            {isSemiOnlineActive(state.appAccess)
-              ? 'Mode Semi-Online aktif · Catatan kaki nama aplikasi dihapus otomatis pada file hasil download.'
-              : state.appAccess?.donationStatus === 'verified'
-                ? 'Pendukung Terverifikasi · Tema aksen, gaya kop dokumen, dan opsi catatan kaki sudah terbuka.'
-                : state.appAccess?.donationStatus === 'pending'
-                  ? 'Permintaan konfirmasi donasi sedang menunggu verifikasi admin via WhatsApp.'
-                  : `Mode Full Offline (Gratis) · Kirim saran atau dukung ${BRAND_CONFIG.appName} untuk tema bonus, gaya kop, dan aktivasi multi-perangkat.`}
-          </p>
-        </div>
-        <button
-          type="button"
-          data-testid="profil-open-donasi"
-          onClick={() => navigate('donasi')}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl accent-btn text-xs font-bold shrink-0 whitespace-nowrap self-start sm:self-center"
+      {/* 4a-2. Tampilan & Gaya Dokumen Ekspor (Gratis untuk Semua Pengguna) */}
+      {profilTab === 'sinkron' && (
+        <section
+          data-testid="profil-theme-export-card"
+          className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 text-xs"
         >
-          Pusat Saran &amp; Donasi
-        </button>
-      </section>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+              <Palette className="w-4 h-4 accent-text shrink-0" />
+              <span>Tema Aksen &amp; Gaya Kop Dokumen (Gratis)</span>
+            </div>
+            <p className="text-slate-500 dark:text-slate-400">
+              Semua tema warna, gaya kop surat ekspor, dan pengaturan catatan kaki tersedia gratis untuk seluruh pengguna.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {ACCENT_THEMES.map(theme => {
+              const selected = (state.appAccess?.accentTheme || 'emerald') === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  data-testid={`accent-theme-${theme.id}`}
+                  onClick={() => {
+                    updateState(prev => {
+                      const cur = prev.appAccess || createDefaultAppAccess();
+                      return { ...prev, appAccess: { ...cur, accentTheme: theme.id } };
+                    });
+                    toast(`Tema aksen diubah ke ${theme.label}`);
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-colors ${
+                    selected
+                      ? 'border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800/80'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-1">
+                      <span className="w-4 h-4 rounded border border-black/10" style={{ backgroundColor: theme.primaryHex }} />
+                      <span className="w-3 h-4 rounded border border-black/10" style={{ backgroundColor: theme.accentHex }} />
+                    </div>
+                    {selected && <Check className="w-3.5 h-3.5 accent-text shrink-0" />}
+                  </div>
+                  <div className="font-bold text-slate-900 dark:text-white">{theme.label}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">{theme.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            {EXPORT_HEADER_STYLES.map(style => {
+              const selected = (state.appAccess?.exportHeaderStyle || 'classic') === style.id;
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  data-testid={`header-style-${style.id}`}
+                  onClick={() => {
+                    updateState(prev => {
+                      const cur = prev.appAccess || createDefaultAppAccess();
+                      return { ...prev, appAccess: { ...cur, exportHeaderStyle: style.id } };
+                    });
+                    toast(`Gaya kop dokumen: ${style.label}`);
+                  }}
+                  className={`p-3 rounded-xl border text-left transition-colors ${
+                    selected
+                      ? 'border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800/80'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-bold text-slate-900 dark:text-white">{style.label}</div>
+                    {selected && <Check className="w-3.5 h-3.5 accent-text shrink-0" />}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{style.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div>
+              <div className="font-bold text-slate-900 dark:text-white">
+                Sembunyikan catatan kaki nama aplikasi di file unduhan
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Menghapus teks &ldquo;{BRAND_CONFIG.appName}&rdquo; di bagian bawah dokumen ekspor.
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              data-testid="toggle-hide-footer"
+              checked={Boolean(state.appAccess?.hideBrandFooter)}
+              onChange={e =>
+                updateState(prev => {
+                  const cur = prev.appAccess || createDefaultAppAccess();
+                  return { ...prev, appAccess: { ...cur, hideBrandFooter: e.target.checked } };
+                })
+              }
+              className="cursor-pointer shrink-0"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 4b. Kelola Akun Email Multi-Perangkat (Online & Offline) */}
+      {profilTab === 'akun' && (
+        <section
+          data-testid="profil-account-card"
+          className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3.5 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+              <Mail className="w-4 h-4 accent-text shrink-0" />
+              <span>Akun Email &amp; Akses Multi-Perangkat</span>
+            </div>
+            <span className="text-[11px] font-semibold accent-text">
+              Gratis · Publik · Semi-Online
+            </span>
+          </div>
+
+          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+            Email aktif: <strong>{state.appAccess?.linkedEmail || '-'}</strong>.{' '}
+            Gunakan email ini di perangkat lain secara <strong>online</strong> (sinkron lewat Google Drive pribadi Anda) maupun <strong>offline</strong> (pindahkan data lewat file Cadangan JSON).
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="email"
+              data-testid="profil-account-email-input"
+              value={accountEmailInput}
+              onChange={e => setAccountEmailInput(e.target.value)}
+              placeholder="nama@gmail.com"
+              className="flex-1 px-3 py-2 min-h-[40px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"
+            />
+            <button
+              type="button"
+              data-testid="profil-account-email-save"
+              onClick={handleSaveAccountEmail}
+              className="px-4 py-2 min-h-[40px] rounded-xl accent-btn text-xs font-bold whitespace-nowrap"
+            >
+              Simpan Email
+            </button>
+            <button
+              type="button"
+              data-testid="profil-account-logout-btn"
+              onClick={() => setConfirmLogoutOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30 whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Keluar Akun
+            </button>
+          </div>
+
+          {(state.appAccess?.knownAccounts || []).length > 1 && (
+            <div className="space-y-1.5 pt-1">
+              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Beralih cepat ke email lain yang pernah masuk di perangkat ini:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(state.appAccess?.knownAccounts || []).map(acc => {
+                  const isCurrent = acc.email.toLowerCase() === (state.appAccess?.linkedEmail || '').toLowerCase();
+                  return (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      onClick={() => {
+                        setAccountEmailInput(acc.email);
+                        if (!isCurrent) {
+                          updateState(prev => {
+                            const cur = prev.appAccess || createDefaultAppAccess();
+                            return {
+                              ...prev,
+                              appAccess: {
+                                ...cur,
+                                linkedEmail: acc.email,
+                                knownAccounts: upsertKnownAccount(cur.knownAccounts, acc.email, acc.name),
+                              },
+                            };
+                          });
+                          toast(`Beralih ke akun ${acc.email}`);
+                        }
+                      }}
+                      className={`px-3 py-1 rounded-xl border text-[11px] font-semibold ${
+                        isCurrent
+                          ? 'border-[#0D6A56] accent-soft-bg text-slate-900 dark:text-white'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {acc.email}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 4c. Donasi Sukarela (Murni Donasi — Tanpa Bonus/Aktivasi) */}
+      {profilTab === 'akun' && (
+        <section
+          data-testid="profil-donasi-card"
+          className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+        >
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+              <Heart className="w-4 h-4 accent-text shrink-0" />
+              <span>Donasi Sukarela</span>
+            </div>
+            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              {BRAND_CONFIG.appName} gratis dan publik. Donasi bersifat sukarela tanpa memengaruhi fitur apa pun.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="profil-open-donasi"
+            onClick={() => navigate('donasi')}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl accent-btn text-xs font-bold shrink-0 whitespace-nowrap self-start sm:self-center"
+          >
+            Halaman Donasi
+          </button>
+        </section>
+      )}
+
+      {/* 4d. Penafian Tanggung Jawab (Disclaimer) */}
+      {profilTab === 'akun' && (
+        <section
+          data-testid="profil-disclaimer-card"
+          className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/60 space-y-2 text-xs text-slate-700 dark:text-slate-200"
+        >
+          <div className="flex items-center gap-2 font-bold text-sm text-slate-900 dark:text-white">
+            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>{APP_DISCLAIMER.title}</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-1 leading-relaxed text-[11px] sm:text-xs">
+            {APP_DISCLAIMER.points.map((pt, i) => (
+              <li key={i}>{pt}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {/* 4b. PWA Offline Installation & Update Facility */}
@@ -1363,6 +1630,45 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
           toast(summaryText);
         }}
       />
+
+      {/* Konfirmasi Keluar Akun */}
+      <Modal
+        open={confirmLogoutOpen}
+        title="Keluar dari Akun Email"
+        subtitle={state.appAccess?.linkedEmail || ''}
+        onClose={() => setConfirmLogoutOpen(false)}
+      >
+        <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p>
+            Pilih apakah Anda ingin menyimpan data yang ada di perangkat ini atau sekaligus membersihkan data lokal (disarankan jika memakai perangkat bersama).
+          </p>
+          <div className="flex flex-col sm:flex-row justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmLogoutOpen(false)}
+              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-logout-keep"
+              onClick={handleLogoutKeepData}
+              className="px-4 py-2.5 rounded-xl accent-btn font-bold"
+            >
+              Keluar (Simpan Data Lokal)
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-logout-clear"
+              onClick={() => void handleLogoutAndClear()}
+              className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold"
+            >
+              Keluar &amp; Hapus Data Lokal
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
