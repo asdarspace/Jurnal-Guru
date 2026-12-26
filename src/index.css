@@ -1,0 +1,382 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-emerald-brand: #0A6C4F;
+  --color-emerald-dark: #074D38;
+  --color-emerald-light: #E6F4EF;
+  --color-gold-brand: #C9A227;
+  --color-gold-soft: #FBF6E3;
+  --color-canvas: #F4F7F5;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display-name: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", "Scheherazade New", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --accent-primary: #0D6A56;
+  --accent-primary-dark: #074D38;
+  --accent-secondary: #C9A227;
+  --accent-soft: #E6F4EF;
+}
+.dark {
+  color-scheme: dark;
+  --accent-primary: #2DD4BF;
+  --accent-primary-dark: #0D6A56;
+  --accent-secondary: #F5D66B;
+  --accent-soft: rgba(13, 106, 86, 0.28);
+}
+
+html[data-accent="ocean"] {
+  --accent-primary: #0B5E86;
+  --accent-primary-dark: #073F5C;
+  --accent-secondary: #D97706;
+  --accent-soft: #E5F3FA;
+}
+html.dark[data-accent="ocean"] {
+  --accent-primary: #38BDF8;
+  --accent-primary-dark: #0B5E86;
+  --accent-secondary: #FBBF24;
+  --accent-soft: rgba(11, 94, 134, 0.32);
+}
+
+html[data-accent="slate"] {
+  --accent-primary: #334155;
+  --accent-primary-dark: #1E293B;
+  --accent-secondary: #0D9488;
+  --accent-soft: #EEF2F6;
+}
+html.dark[data-accent="slate"] {
+  --accent-primary: #94A3B8;
+  --accent-primary-dark: #334155;
+  --accent-secondary: #2DD4BF;
+  --accent-soft: rgba(51, 65, 85, 0.42);
+}
+
+html[data-accent="amber"] {
+  --accent-primary: #9A4E12;
+  --accent-primary-dark: #6F3609;
+  --accent-secondary: #0D6A56;
+  --accent-soft: #FBF0E4;
+}
+html.dark[data-accent="amber"] {
+  --accent-primary: #F59E0B;
+  --accent-primary-dark: #9A4E12;
+  --accent-secondary: #34D399;
+  --accent-soft: rgba(154, 78, 18, 0.3);
+}
+
+.accent-btn {
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+}
+.dark .accent-btn {
+  color: #061311;
+}
+.accent-btn:hover {
+  background-color: var(--accent-primary-dark);
+}
+.dark .accent-btn:hover {
+  color: #FFFFFF;
+}
+.accent-text {
+  color: var(--accent-primary);
+}
+.accent-soft-bg {
+  background-color: var(--accent-soft);
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+html {
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+html.large-text {
+  font-size: 17.5px;
+}
+
+/* Balanced, compact-geometric font tailored for long Indonesian teacher names & titles */
+.font-teacher-name {
+  font-family: var(--font-display-name);
+  font-size: clamp(1.08rem, 2.4vw + 0.52rem, 1.72rem);
+  line-height: 1.24;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Soft, serene, modern-futuristic ambient canvas */
+.aurora-canvas {
+  background-color: #f1f6f6;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(16, 185, 129, 0.09) 0px, transparent 48%),
+    radial-gradient(at 92% 6%, rgba(56, 189, 248, 0.11) 0px, transparent 46%),
+    radial-gradient(at 85% 92%, rgba(129, 140, 248, 0.08) 0px, transparent 52%),
+    radial-gradient(at 15% 88%, rgba(45, 212, 191, 0.08) 0px, transparent 50%);
+}
+.dark .aurora-canvas {
+  background-color: #0b1218;
+  background-image:
+    radial-gradient(at 10% 4%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
+    radial-gradient(at 90% 8%, rgba(56, 189, 248, 0.1) 0px, transparent 44%),
+    radial-gradient(at 82% 90%, rgba(99, 102, 241, 0.09) 0px, transparent 50%);
+}
+
+/* Soft, elegant, futuristic hero card on Beranda */
+.hero-futuristic {
+  background:
+    linear-gradient(125deg, #062b26 0%, #0b4a43 45%, #0f364b 100%);
+  border: 1px solid rgba(232, 210, 132, 0.34);
+  box-shadow:
+    0 22px 46px -22px rgba(6, 48, 45, 0.58),
+    0 0 0 1px rgba(103, 232, 249, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.dark .hero-futuristic {
+  background:
+    linear-gradient(125deg, #041e1b 0%, #072f34 50%, #0c1f33 100%);
+  border: 1px solid rgba(103, 232, 249, 0.26);
+  box-shadow:
+    0 24px 48px -22px rgba(2, 6, 23, 0.8),
+    0 0 0 1px rgba(232, 210, 132, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Soft frosted surface card for initial view */
+.surface-soft {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.18);
+}
+.dark .surface-soft {
+  background: rgba(15, 25, 34, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 10px 28px -18px rgba(2, 6, 23, 0.55);
+}
+
+/* Soft, distinct pastel-tinted summary stat cards on Beranda */
+.stat-card-mint {
+  background: linear-gradient(145deg, rgba(236, 253, 245, 0.94) 0%, rgba(204, 251, 241, 0.72) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  box-shadow: 0 10px 24px -18px rgba(13, 148, 136, 0.35);
+}
+.dark .stat-card-mint {
+  background: linear-gradient(145deg, rgba(6, 78, 59, 0.52) 0%, rgba(17, 94, 89, 0.36) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.26);
+}
+.stat-card-sky {
+  background: linear-gradient(145deg, rgba(240, 249, 255, 0.95) 0%, rgba(224, 242, 254, 0.78) 100%);
+  border: 1px solid rgba(14, 165, 233, 0.24);
+  box-shadow: 0 10px 24px -18px rgba(2, 132, 199, 0.32);
+}
+.dark .stat-card-sky {
+  background: linear-gradient(145deg, rgba(12, 74, 110, 0.48) 0%, rgba(21, 94, 117, 0.35) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+}
+.stat-card-violet {
+  background: linear-gradient(145deg, rgba(238, 242, 255, 0.95) 0%, rgba(237, 233, 254, 0.78) 100%);
+  border: 1px solid rgba(129, 140, 248, 0.24);
+  box-shadow: 0 10px 24px -18px rgba(99, 102, 241, 0.3);
+}
+.dark .stat-card-violet {
+  background: linear-gradient(145deg, rgba(49, 46, 129, 0.48) 0%, rgba(76, 29, 149, 0.32) 100%);
+  border: 1px solid rgba(165, 180, 252, 0.25);
+}
+.stat-card-amber {
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.96) 0%, rgba(254, 243, 199, 0.74) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  box-shadow: 0 10px 24px -18px rgba(217, 119, 6, 0.32);
+}
+.dark .stat-card-amber {
+  background: linear-gradient(145deg, rgba(120, 53, 15, 0.46) 0%, rgba(146, 64, 14, 0.32) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.26);
+}
+
+/* Initial view profile hero layout: centered vertical on portrait phone, side-by-side on landscape/tablet+ */
+.teacher-hero-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+.teacher-hero-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+@media (min-width: 640px), (orientation: landscape) and (min-width: 560px) {
+  .teacher-hero-layout {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 1.5rem;
+  }
+  .teacher-hero-meta {
+    align-items: flex-start;
+  }
+}
+
+/* Safe-area spacing for installed PWAs on phones & tablets */
+.app-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.app-main {
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
+}
+.app-main--phone {
+  padding-bottom: 1.5rem;
+}
+
+/* Compact sticky bars on short-height phone landscape */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-header {
+    min-height: 3rem !important;
+    height: auto !important;
+  }
+  .app-bottom-nav-inner {
+    height: 3.35rem !important;
+  }
+  .app-main {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .app-main--phone {
+    padding-bottom: 1.25rem !important;
+  }
+  .hero-avatar-box {
+    width: 5.25rem !important;
+    height: 5.25rem !important;
+  }
+}
+
+.safe-px {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+.safe-pb-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  unicode-bidi: isolate;
+  line-height: 1.9;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbar */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 118, 110, 0.25);
+  border-radius: 999px;
+}
+
+/* Phone preview container styling on desktop */
+.phone-frame {
+  max-width: 430px;
+  margin: 16px auto;
+  border-radius: 28px;
+  border: 6px solid #0f172a;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+  min-height: calc(100dvh - 32px);
+}
+
+/* Print Styles for A4 Official Reports & Leger */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .print-landscape {
+    page: landscape-page;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .phone-frame {
+    max-width: 100% !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 4px 6px !important;
+    font-size: 10px !important;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+@page landscape-page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body.print-report-active #root {
+    display: none !important;
+  }
+  body.print-report-active .print-report-portal {
+    display: block !important;
+  }
+}
+
+/* Subtle modal entrance */
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(18px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-sheet {
+  animation: sheet-up 0.18s ease-out;
+}
