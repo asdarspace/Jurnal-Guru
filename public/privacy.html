@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kebijakan Privasi — Jurnal Guru</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.65; color: #1e293b; background: #f4f7f6; margin: 0; padding: 24px 16px; }
+      main { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px; }
+      h1 { margin: 0 0 8px; font-size: 1.5rem; color: #0f172a; }
+      h2 { margin: 22px 0 8px; font-size: 1.05rem; color: #0d6a56; }
+      p, li { font-size: 0.95rem; }
+      .meta { color: #64748b; font-size: 0.85rem; margin-bottom: 20px; }
+      .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+      .brand img { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; }
+      a { color: #0d6a56; font-weight: 600; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <img src="/pwa-192x192.png" alt="Logo Jurnal Guru" />
+        <div>
+          <strong>Jurnal Guru — Aplikasi Digital</strong><br />
+          <span class="meta">Kebijakan Privasi</span>
+        </div>
+      </div>
+      <h1>Kebijakan Privasi</h1>
+      <p class="meta">Terakhir diperbarui: 26 Desember 2026</p>
+
+      <p>
+        <strong>Jurnal Guru</strong> adalah aplikasi administrasi dan pembelajaran guru yang gratis, bersifat publik, dan berjalan secara semi-online tanpa server penyimpanan data milik pengembang.
+      </p>
+
+      <h2>1. Data yang Diproses</h2>
+      <ul>
+        <li>Seluruh data kelas, murid, presensi, nilai, jurnal, jadwal, modul, dan bank soal disimpan secara lokal di perangkat Anda (IndexedDB).</li>
+        <li>Jika Anda masuk dengan akun Google dan menekan tombol <strong>Sinkron</strong>, data cadangan disimpan dalam satu file bernama <code>jurnal-guru-sync.json</code> di <strong>Google Drive pribadi Anda</strong>.</li>
+        <li>Pengembang <strong>tidak</strong> mengumpulkan, menyimpan, menjual, atau mengakses data pribadi maupun isi Google Drive Anda.</li>
+      </ul>
+
+      <h2>2. Penggunaan Izin Google (OAuth)</h2>
+      <ul>
+        <li>Aplikasi hanya meminta izin <code>drive.file</code> yang terbatas pada file yang dibuat oleh aplikasi ini sendiri (<code>jurnal-guru-sync.json</code>).</li>
+        <li>Token akses Google hanya disimpan sementara di memori browser selama sesi aktif dan tidak disimpan ke server pihak ketiga.</li>
+        <li>Anda dapat memutus akses kapan saja melalui tombol <strong>Logout</strong> di aplikasi atau melalui pengaturan Keamanan Akun Google Anda.</li>
+      </ul>
+
+      <h2>3. Keamanan &amp; Tanggung Jawab</h2>
+      <p>
+        Pengguna bertanggung jawab penuh atas keamanan perangkat, akun Google pribadi, keakuratan data, serta pencadangan berkala (melalui Sinkron Google Drive atau ekspor JSON). Pengembang tidak bertanggung jawab atas kehilangan data atau masalah yang timbul dari penggunaan aplikasi ini.
+      </p>
+
+      <h2>4. Kontak</h2>
+      <p>
+        Untuk pertanyaan atau saran mengenai kebijakan privasi ini, silakan kembali ke aplikasi atau hubungi pengembang melalui WhatsApp yang tercantum di halaman Donasi di dalam aplikasi.
+      </p>
+      <p><a href="/">&larr; Kembali ke Jurnal Guru</a> · <a href="/terms.html">Ketentuan &amp; Penafian</a></p>
+    </main>
+  </body>
+</html>

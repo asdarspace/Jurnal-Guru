@@ -17,7 +17,7 @@ import autoTable from 'jspdf-autotable';
 import PptxGenJS from 'pptxgenjs';
 import * as XLSX from 'xlsx';
 import { buildWhatsAppSummaryText, normalizeLetterNumber } from '../domain/calculations';
-import { getAccentPalette } from '../domain/supporter';
+import { getAccentPalette } from '../domain/appAccess';
 import { AccentThemeId, ExportHeaderStyle, School, TeacherProfile } from '../types';
 import { normalizeWA } from './core';
 import { BRAND_CONFIG } from '../config/brand';

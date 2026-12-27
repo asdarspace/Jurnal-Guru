@@ -389,7 +389,7 @@ export interface AppState {
   tps?: TpItem[];
   /** Alur Tujuan Pembelajaran (ATP) */
   atps?: AtpItem[];
-  /** Status mode kerja, donasi, apresiasi pendukung & preferensi tampilan/ekspor */
+  /** Status akun, sinkronisasi Google Drive & preferensi tampilan/ekspor */
   appAccess?: AppAccessState;
   /** Catatan rilis kustom yang dapat ditambah, diubah, dan dihapus pengguna */
   changelog?: { id?: string; version: string; date: string; notes: string[] }[];
@@ -397,19 +397,7 @@ export interface AppState {
 
 export type AccentThemeId = 'emerald' | 'ocean' | 'slate' | 'amber';
 export type ExportHeaderStyle = 'classic' | 'minimal' | 'academic';
-export type AppAccessMode = 'offline' | 'semi-online';
-export type DonationStatus = 'none' | 'pending' | 'verified';
-
-export interface DonationRecord {
-  id: string;
-  amount: number;
-  method: string;
-  email: string;
-  requestCode: string;
-  createdAt: string;
-  status: DonationStatus;
-  note?: string;
-}
+export type AppAccessMode = 'semi-online';
 
 export interface KnownAccount {
   email: string;
@@ -421,15 +409,10 @@ export interface AppAccessState {
   mode: AppAccessMode;
   linkedEmail: string;
   registeredAt?: string;
-  disclaimerAcceptedAt?: string;
   knownAccounts?: KnownAccount[];
-  activationRequestCode?: string;
-  donationStatus?: DonationStatus;
   accentTheme: AccentThemeId;
   exportHeaderStyle: ExportHeaderStyle;
   hideBrandFooter: boolean;
-  donationHistory?: DonationRecord[];
-  muteDonationPrompt?: boolean;
   lastDriveSyncAt?: string;
   driveFileId?: string;
   driveAccountEmail?: string;

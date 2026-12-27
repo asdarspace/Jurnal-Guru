@@ -23,7 +23,7 @@ export const APP_CHANGELOG: ChangelogEntry[] = [
     version: '1.0.0',
     date: '2026-12-25',
     notes: [
-      'Rilis perdana EduSpace ID dengan identitas netral untuk seluruh guru Indonesia (umum & madrasah).',
+      'Rilis perdana Jurnal Guru dengan identitas netral untuk seluruh guru Indonesia (umum & madrasah).',
       'Database lokal mandiri (IndexedDB) terpisah penuh dengan contoh data fiktif bersih yang siap diedit atau direset.',
       'Dukungan instalasi PWA khusus Google Chrome lengkap dengan panduan buka di Chrome dan tombol salin tautan.',
       'Fasilitas pembaruan otomatis aman yang menjaga seluruh data lokal pengguna tetap utuh.',

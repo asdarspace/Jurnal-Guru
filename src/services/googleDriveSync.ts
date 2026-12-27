@@ -10,7 +10,7 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 import { AppState } from '../types';
 
-export const DRIVE_SYNC_FILENAME = 'eduspace-id-sync.json';
+export const DRIVE_SYNC_FILENAME = 'jurnal-guru-sync.json';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
@@ -190,7 +190,7 @@ export async function uploadStateToDrive(
     }
   }
 
-  const boundary = `eduspace_${Date.now()}`;
+  const boundary = `jurnal_guru_${Date.now()}`;
   const metadata = JSON.stringify({
     name: DRIVE_SYNC_FILENAME,
     mimeType: 'application/json'

@@ -36,7 +36,7 @@ import {
   EXPORT_HEADER_STYLES,
   isValidEmailBasic,
   upsertKnownAccount
-} from '../domain/supporter';
+} from '../domain/appAccess';
 import { SCHOOL_LEVELS_MADRASAH, SCHOOL_LEVELS_SEKOLAH } from '../constants';
 import {
   deleteSubjectWithRefs,
@@ -951,7 +951,7 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
           </div>
           <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
             Data tersimpan otomatis di perangkat Anda. Ketuk tombol <strong>Sinkron Sekarang</strong> (atau ikon Sinkron di header) saat online untuk menyinkronkan secara manual ke file{' '}
-            <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda.
+            <strong>jurnal-guru-sync.json</strong> di Google Drive pribadi Anda.
             {driveSync.lastSyncedAt && (
               <>
                 {' '}Sinkronisasi terakhir:{' '}
@@ -1244,6 +1244,14 @@ export function ProfilView({ state, updateState, navigate, toast, openMedia, ope
               <li key={i}>{pt}</li>
             ))}
           </ul>
+          <div className="pt-1 flex flex-wrap gap-4 text-[11px] font-semibold">
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="accent-text hover:underline">
+              Kebijakan Privasi
+            </a>
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="accent-text hover:underline">
+              Ketentuan &amp; Penafian
+            </a>
+          </div>
         </section>
       )}
 

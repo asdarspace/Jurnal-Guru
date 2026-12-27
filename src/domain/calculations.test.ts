@@ -43,9 +43,6 @@ import {
   hasHomeroomDuty,
   isMenuVisibleForRole,
   lcmTwo,
-  LEGACY_DEFAULT_CLASS_IDS,
-  LEGACY_DEMO_STUDENT_IDS,
-  migrateLegacyDefaultClasses,
   normalizeLetterNumber,
   parseCurriculumCSV,
   parseGradesCSV,
@@ -437,15 +434,14 @@ describe('Domain Calculations — Jurnal Guru', () => {
     assert.equal(state.assessments.length, 5);
   });
 
-  it('loads neutral sample schools, classes, and fictional students with no legacy personal data', () => {
+  it('loads neutral sample schools, classes, and fictional students', () => {
     const def = getDefaultState();
     assert.equal(def.schemaVersion, 4);
     assert.equal(def.schools.length, 2);
     assert.equal(def.classes.length, 2);
     assert.ok(def.students.length >= 10);
-    assert.ok(def.students.every(s => !LEGACY_DEMO_STUDENT_IDS.has(s.id)));
     assert.ok(def.students.every(s => s.id.startsWith('stu_')));
-    assert.ok(def.behaviorLog.every(l => !LEGACY_DEMO_STUDENT_IDS.has(l.studentId)));
+    assert.ok(def.behaviorLog.every(l => l.studentId.startsWith('stu_')));
   });
 
   it('creates, edits, and unsyncs Prestasi / Kasus / BK records cleanly with grade sync', () => {
@@ -606,7 +602,7 @@ describe('Domain Calculations — Jurnal Guru', () => {
     assert.equal(getKktpForAssessment(def, { tpId: 'tp_bindo_1', mapel: 'Bahasa Indonesia' }), 75);
   });
 
-  it('renames and deletes subjects with cascading references and migrates legacy default classes', () => {
+  it('renames and deletes subjects with cascading references', () => {
     const def = getDefaultState();
     const renamed = renameSubjectWithRefs(def, 'Matematika', 'Matematika Wajib', 80);
     assert.ok(renamed.subjects.includes('Matematika Wajib'));
@@ -618,15 +614,6 @@ describe('Domain Calculations — Jurnal Guru', () => {
     const deleted = deleteSubjectWithRefs(renamed, 'Matematika Wajib');
     assert.ok(!deleted.subjects.includes('Matematika Wajib'));
     assert.equal(deleted.subjectKktpByName?.['Matematika Wajib'], undefined);
-
-    // Migration v4 removes VII-A / VIII-B while preserving custom class IX-C
-    const base = makeMinimalState();
-    base.schemaVersion = 3;
-    base.classes.push({ id: 'IX-C', schoolId: 'sch1', name: 'Kelas IX-C', roleType: 'mapel' });
-    const mig = migrateLegacyDefaultClasses(base);
-    assert.equal(mig.schemaVersion, 4);
-    assert.ok(!mig.classes.some(c => c.id === 'VII-A' || c.id === 'VIII-B'));
-    assert.ok(mig.classes.some(c => c.id === 'IX-C'));
   });
 
   it('computes semester month prefixes and reads session-source attendance summaries', () => {

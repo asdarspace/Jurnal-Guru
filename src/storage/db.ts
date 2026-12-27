@@ -1,7 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import { BRAND_CONFIG } from '../config/brand';
 import { DEFAULT_POINT_TYPES, DEFAULT_SUBJECTS, DEFAULT_WEIGHTS } from '../constants';
-import { createDefaultAppAccess, readKnownAccountsFromStorage } from '../domain/supporter';
+import { createDefaultAppAccess, readKnownAccountsFromStorage } from '../domain/appAccess';
 import { AccentThemeId, AppAccessState, AppState, ClassItem, ExportHeaderStyle, KnownAccount, School } from '../types';
 import { getDefaultState } from './seed';
 
@@ -11,7 +11,7 @@ interface KVRecord {
   updatedAt: string;
 }
 
-class EduSpaceIDDB extends Dexie {
+class JurnalGuruDB extends Dexie {
   kv!: Table<KVRecord, string>;
 
   constructor() {
@@ -22,55 +22,25 @@ class EduSpaceIDDB extends Dexie {
   }
 }
 
-export const db = new EduSpaceIDDB();
+export const db = new JurnalGuruDB();
 const STATE_KEY = BRAND_CONFIG.indexedDbKey;
 
 /**
- * Menormalkan file cadangan JSON (v1 maupun v2/terbaru) tanpa ketergantungan
- * pada database atau data bawaan aplikasi sebelumnya.
+ * Menormalkan data state/cadangan JSON Jurnal Guru secara mandiri
+ * tanpa ketergantungan pada format atau data aplikasi sebelumnya.
  */
 export function normalizeState(raw: unknown): AppState {
   const def = getDefaultState();
   if (!raw || typeof raw !== 'object') return def;
   const r = raw as Record<string, unknown>;
 
-  let schools: School[] = Array.isArray(r.schools) && r.schools.length > 0
+  const schools: School[] = Array.isArray(r.schools) && r.schools.length > 0
     ? (r.schools as School[])
     : def.schools;
 
-  let classes: ClassItem[] = [];
-  if (Array.isArray(r.classes)) {
-    classes = r.classes as ClassItem[];
-  } else if (r.classes && typeof r.classes === 'object') {
-    const legacyProfile = (r.profile || {}) as Record<string, string>;
-    const schA: School = {
-      id: 'sch_1',
-      name: legacyProfile.sekolahKelas || 'Sekolah / Madrasah 1',
-      type: 'sekolah',
-      level: 'SD',
-      headmaster: legacyProfile.kepalaSekolah || 'Kepala Sekolah',
-      city: legacyProfile.kota || 'Kota Anda',
-      roleDefault: 'kelas'
-    };
-    const schB: School = {
-      id: 'sch_2',
-      name: legacyProfile.sekolahMapel || 'Sekolah / Madrasah 2',
-      type: 'madrasah',
-      level: 'MTs',
-      headmaster: legacyProfile.kepalaSekolah || 'Kepala Madrasah',
-      city: legacyProfile.kota || 'Kota Anda',
-      roleDefault: 'mapel'
-    };
-    schools = [schA, schB];
-    const legCls = r.classes as { kelas?: { id: string; name: string }[]; mapel?: { id: string; name: string }[] };
-    for (const c of legCls.kelas || []) {
-      classes.push({ id: c.id, schoolId: schA.id, name: c.name, roleType: 'kelas', level: 'SD' });
-    }
-    for (const c of legCls.mapel || []) {
-      classes.push({ id: c.id, schoolId: schB.id, name: c.name, roleType: 'mapel', level: 'MTs' });
-    }
-  }
-  if (classes.length === 0) classes = def.classes;
+  let classes: ClassItem[] = Array.isArray(r.classes) && r.classes.length > 0
+    ? (r.classes as ClassItem[])
+    : def.classes;
 
   const schoolIds = new Set(schools.map(s => s.id));
   classes = classes.map(c => ({
@@ -278,8 +248,6 @@ function normalizeAppAccess(raw: unknown): AppAccessState {
     mode: 'semi-online',
     linkedEmail,
     registeredAt: typeof a.registeredAt === 'string' && a.registeredAt ? a.registeredAt : undefined,
-    disclaimerAcceptedAt:
-      typeof a.disclaimerAcceptedAt === 'string' && a.disclaimerAcceptedAt ? a.disclaimerAcceptedAt : undefined,
     knownAccounts: Array.from(mergedMap.values()).slice(0, 10),
     accentTheme,
     exportHeaderStyle,

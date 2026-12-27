@@ -94,15 +94,14 @@ export function getAccentPalette(id?: AccentThemeId): AccentThemePalette {
 }
 
 /**
- * Semua pengguna bersifat publik, gratis, dan langsung aktif dalam Mode Semi-Online
- * (penyimpanan lokal perangkat + Google Drive pribadi masing-masing pengguna).
+ * Pengaturan bawaan akun & tampilan: semua pengguna langsung aktif dalam
+ * Mode Semi-Online (perangkat lokal + Google Drive pribadi) tanpa aktivasi.
  */
 export function createDefaultAppAccess(): AppAccessState {
   return {
     mode: 'semi-online',
     linkedEmail: '',
     registeredAt: undefined,
-    disclaimerAcceptedAt: undefined,
     knownAccounts: [],
     accentTheme: 'emerald',
     exportHeaderStyle: 'classic',
@@ -112,21 +111,6 @@ export function createDefaultAppAccess(): AppAccessState {
 
 export function isValidEmailBasic(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
-}
-
-/**
- * Mode Semi-Online selalu aktif untuk seluruh pengguna (gratis & publik, tanpa aktivasi).
- */
-export function isSemiOnlineActive(_appAccess?: Partial<AppAccessState> | null): boolean {
-  return true;
-}
-
-/**
- * Seluruh pilihan tampilan (4 tema aksen, 3 gaya kop, opsi catatan kaki) terbuka gratis
- * bagi semua pengguna tanpa syarat donasi.
- */
-export function isSupporterUnlocked(_appAccess?: Partial<AppAccessState> | null): boolean {
-  return true;
 }
 
 /**
@@ -164,7 +148,7 @@ export function buildDonationWhatsAppUrl(input: {
   return `${base}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
-const KNOWN_ACCOUNTS_STORAGE_KEY = 'eduspaceid_known_accounts_v1';
+const KNOWN_ACCOUNTS_STORAGE_KEY = 'jurnalguru_known_accounts_v1';
 
 export function readKnownAccountsFromStorage(): { email: string; name?: string; lastLoginAt: string }[] {
   try {

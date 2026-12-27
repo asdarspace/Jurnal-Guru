@@ -1,5 +1,5 @@
 import { DEFAULT_POINT_TYPES, DEFAULT_SUBJECTS, DEFAULT_WEIGHTS } from '../constants';
-import { createDefaultAppAccess } from '../domain/supporter';
+import { createDefaultAppAccess } from '../domain/appAccess';
 import { AppState } from '../types';
 import { getActiveSchedDay, getTodayISO, getYesterdayISO } from '../utils/core';
 import { SAMPLE_CLASSES, SAMPLE_SCHOOL_MTS_ID, SAMPLE_SCHOOL_SD_ID, SAMPLE_STUDENTS } from './sampleStudents';

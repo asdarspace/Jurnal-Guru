@@ -30,7 +30,7 @@ import { getDefaultState } from './storage/seed';
 import { AppState, MediaPreview, ToastMessage, ViewId } from './types';
 import { uid } from './utils/core';
 import { OfficialDocumentData } from './utils/officialExport';
-import { createDefaultAppAccess, upsertKnownAccount } from './domain/supporter';
+import { createDefaultAppAccess, upsertKnownAccount } from './domain/appAccess';
 import { BerandaView } from './views/BerandaView';
 
 // Pemuatan bertahap agar bundle awal ringan & cepat dibuka di perangkat seluler
@@ -149,7 +149,7 @@ export default function App() {
   const viewProps = { state, updateState, navigate: setView, toast, openMedia: setMedia, openShare: setShareDoc, kasusUnlocked, setKasusUnlocked, driveSync };
 
   const handleGoogleFirstLogin = useCallback(async () => {
-    const res = await driveSync.connectGoogleDrive({ acceptDisclaimer: true });
+    const res = await driveSync.connectGoogleDrive();
     if (res?.email) {
       updateState(prev => {
         const cur = prev.appAccess || createDefaultAppAccess();
@@ -160,7 +160,6 @@ export default function App() {
             ...cur,
             mode: 'semi-online',
             linkedEmail: res.email,
-            disclaimerAcceptedAt: cur.disclaimerAcceptedAt || new Date().toISOString(),
             knownAccounts,
           },
         };
@@ -452,7 +451,7 @@ export default function App() {
               <div className="font-bold text-slate-900 dark:text-white">Penyimpanan Pribadi &amp; Sinkron Manual</div>
               <p>
                 Data tersimpan otomatis di perangkat Anda. Ketuk ikon <strong>Sinkron</strong> di atas kapan saja saat online untuk menyinkronkan ke file{' '}
-                <strong>eduspace-id-sync.json</strong> di Google Drive pribadi Anda.
+                <strong>jurnal-guru-sync.json</strong> di Google Drive pribadi Anda.
               </p>
             </div>
           </div>

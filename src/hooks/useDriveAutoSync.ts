@@ -12,7 +12,7 @@ import {
   uploadStateToDrive
 } from '../services/googleDriveSync';
 import { normalizeState } from '../storage/db';
-import { createDefaultAppAccess, isSemiOnlineActive } from '../domain/supporter';
+import { createDefaultAppAccess } from '../domain/appAccess';
 import { AppState } from '../types';
 
 export type DriveSyncStatus =
@@ -43,7 +43,7 @@ export interface DriveSyncController {
   conflict: DriveConflictInfo | null;
   connectModalOpen: boolean;
   setConnectModalOpen: (open: boolean) => void;
-  connectGoogleDrive: (opts?: { acceptDisclaimer?: boolean }) => Promise<{ email: string } | null>;
+  connectGoogleDrive: () => Promise<{ email: string } | null>;
   disconnectGoogleDrive: () => Promise<void>;
   syncNow: (opts?: { interactive?: boolean }) => Promise<void>;
   resolveConflict: (choice: 'pull' | 'push' | 'cancel') => Promise<void>;
@@ -66,11 +66,9 @@ function extractStatePayload(raw: unknown): AppState {
 }
 
 /**
- * Mengelola penyimpanan offline-first (IndexedDB) + sinkronisasi otomatis ke Google Drive pribadi
- * khusus pengguna Mode Semi-Online:
- * - Perubahan saat offline otomatis ditandai tertunda (dirty).
- * - Saat internet aktif kembali, sinkronisasi berjalan otomatis jika sesi Google Drive aktif.
- * - Pengguna juga dapat menekan ikon Sinkron secara manual kapan saja.
+ * Mengelola penyimpanan lokal perangkat (IndexedDB) + sinkronisasi manual ke Google Drive pribadi:
+ * - Perubahan lokal ditandai tertunda (dirty).
+ * - Sinkronisasi ke Google Drive hanya dijalankan saat pengguna menekan tombol Sinkron.
  * - Jika file Drive lebih baru dari sinkronisasi lokal terakhir, konfirmasi konflik ditampilkan.
  */
 export function useDriveAutoSync({
@@ -79,7 +77,6 @@ export function useDriveAutoSync({
   updateState,
   toast
 }: UseDriveAutoSyncOptions): DriveSyncController {
-  const semiOnline = isSemiOnlineActive(state.appAccess);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [userEmail, setUserEmail] = useState(() => state.appAccess?.driveAccountEmail || '');
   const [hasToken, setHasToken] = useState(() => Boolean(getDriveAccessToken()));
@@ -117,9 +114,7 @@ export function useDriveAutoSync({
     };
     const handleOffline = () => {
       setIsOnline(false);
-      if (semiOnline) {
-        setStatus('offline');
-      }
+      setStatus('offline');
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -127,7 +122,7 @@ export function useDriveAutoSync({
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [semiOnline]);
+  }, []);
 
   // Helper: execute upload + metadata update
   const performUpload = useCallback(
@@ -167,12 +162,11 @@ export function useDriveAutoSync({
   const syncNow = useCallback(
     async (opts?: { interactive?: boolean }) => {
       const interactive = Boolean(opts?.interactive);
-      if (!isSemiOnlineActive(stateRef.current.appAccess)) return;
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setStatus('offline');
         if (interactive) {
-          toast('Perangkat sedang offline. Data tetap aman di perangkat dan akan disinkronkan otomatis saat online.', 'info');
+          toast('Perangkat sedang offline. Data tetap aman di perangkat — tekan Sinkron kembali saat online.', 'info');
         }
         return;
       }
@@ -265,7 +259,7 @@ export function useDriveAutoSync({
   );
 
   // Connect Google Drive (explicit user click -> OAuth popup)
-  const connectGoogleDrive = useCallback(async (opts?: { acceptDisclaimer?: boolean }): Promise<{ email: string } | null> => {
+  const connectGoogleDrive = useCallback(async (): Promise<{ email: string } | null> => {
     try {
       const { user, accessToken } = await signInGoogleDrive();
       const email = (user.email || '').trim().toLowerCase();
@@ -283,7 +277,6 @@ export function useDriveAutoSync({
             mode: 'semi-online',
             linkedEmail: cur.linkedEmail || email,
             registeredAt: cur.registeredAt || nowIso,
-            disclaimerAcceptedAt: opts?.acceptDisclaimer ? nowIso : cur.disclaimerAcceptedAt,
             driveAccountEmail: email
           }
         };
@@ -363,8 +356,6 @@ export function useDriveAutoSync({
             ...(info.remoteState.appAccess || createDefaultAppAccess()),
             mode: 'semi-online',
             linkedEmail: info.remoteState.appAccess?.linkedEmail || prev.appAccess?.linkedEmail || userEmail,
-            disclaimerAcceptedAt:
-              info.remoteState.appAccess?.disclaimerAcceptedAt || prev.appAccess?.disclaimerAcceptedAt || new Date().toISOString(),
             driveFileId: info.remoteMeta.id,
             lastDriveSyncAt: info.remoteMeta.modifiedTime || new Date().toISOString(),
             driveAccountEmail: userEmail || info.remoteState.appAccess?.driveAccountEmail,
@@ -405,9 +396,9 @@ export function useDriveAutoSync({
     [conflict, performUpload, toast, updateState, userEmail]
   );
 
-  // Track local edits & schedule automatic debounced sync when Semi-Online
+  // Track local edits so manual Sync indicator stays accurate
   useEffect(() => {
-    if (!hydrated || !semiOnline || !state.appAccess?.linkedEmail) return;
+    if (!hydrated || !state.appAccess?.linkedEmail) return;
 
     // On first hydrated pass, restore persisted dirty state instead of marking freshly loaded data dirty
     if (!hydratedOnceRef.current) {
@@ -457,11 +448,11 @@ export function useDriveAutoSync({
 
     // Mode sinkronisasi manual: tandai ada perubahan lokal yang menunggu pengguna menekan tombol Sinkron
     setStatus('pending');
-  }, [state, hydrated, semiOnline, isOnline, updateState]);
+  }, [state, hydrated, isOnline, updateState]);
 
   // Initial sync status indicator
   useEffect(() => {
-    if (!hydrated || !semiOnline) return;
+    if (!hydrated) return;
     if (!isOnline) {
       setStatus('offline');
     } else if (!hasToken) {
@@ -469,7 +460,7 @@ export function useDriveAutoSync({
     } else if (status === 'offline' || status === 'needs-auth') {
       setStatus(dirtyRef.current ? 'pending' : 'synced');
     }
-  }, [hydrated, semiOnline, isOnline, hasToken, status]);
+  }, [hydrated, isOnline, hasToken, status]);
 
   return {
     status,

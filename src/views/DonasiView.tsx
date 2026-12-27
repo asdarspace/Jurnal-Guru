@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '../config/brand';
 import { DONATION_CONFIG } from '../config/donation';
-import { buildDonationWhatsAppUrl, formatRupiah } from '../domain/supporter';
+import { buildDonationWhatsAppUrl, formatRupiah } from '../domain/appAccess';
 import { ViewProps } from './viewTypes';
 
 async function copySafe(text: string): Promise<boolean> {

@@ -40,7 +40,7 @@ import {
   type ActiveTeacherRole
 } from '../domain/calculations';
 import { BRAND_CONFIG } from '../config/brand';
-import heroEduBg from '../assets/images/eduspace_hero_bg.jpg';
+import heroEduBg from '../assets/images/jurnal_guru_hero_bg.jpg';
 import { ViewId } from '../types';
 import { downloadTextFile, fmtDate, getActiveSchedDay, getTodayISO } from '../utils/core';
 import { OfficialDocumentData, ShareFilterSelection } from '../utils/officialExport';

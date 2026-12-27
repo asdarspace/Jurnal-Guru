@@ -4,18 +4,14 @@ import {
   buildDonationWhatsAppUrl,
   createDefaultAppAccess,
   formatRupiah,
-  isSemiOnlineActive,
-  isSupporterUnlocked,
   isValidEmailBasic,
   shouldHideBrandFooter,
-} from './supporter';
+} from './appAccess';
 
 describe('Public Semi-Online & Pure Donation Helpers — Jurnal Guru', () => {
   it('enables Semi-Online and all display/export options freely for every user', () => {
     const base = createDefaultAppAccess();
     assert.equal(base.mode, 'semi-online');
-    assert.equal(isSemiOnlineActive(base), true);
-    assert.equal(isSupporterUnlocked(base), true);
     assert.equal(shouldHideBrandFooter(base), false);
     assert.equal(shouldHideBrandFooter({ ...base, hideBrandFooter: true }), true);
   });

@@ -1316,11 +1316,6 @@ export function archiveAndPromoteYear(
   };
 }
 
-export const LEGACY_DEMO_STUDENT_IDS = new Set([
-  'm1', 'm2', 'm3', 'm4', 'm5',
-  'b1', 'b2', 'b3', 'b4', 'b5'
-]);
-
 export interface UpsertCaseInput {
   studentId: string;
   type: CaseRecord['type'];
@@ -1559,84 +1554,7 @@ export function buildWhatsAppSummaryText(input: {
   return lines.join('\n');
 }
 
-/* ==================== Homeroom Duty, Per-Subject/Per-TP KKTP, Class/Subject CRUD & Migration v4 ==================== */
-
-export const LEGACY_DEFAULT_CLASS_IDS = new Set(['VII-A', 'VIII-B']);
-export const LEGACY_DEFAULT_ASSESSMENT_IDS = new Set(['as6', 'as7']);
-export const LEGACY_DEFAULT_SCHEDULE_IDS = new Set(['sc5', 'sc6']);
-export const LEGACY_DEFAULT_JOURNAL_IDS = new Set(['jn2']);
-
-/**
- * Schema v4 migration helper: removes legacy default classes (VII-A, VIII-B) and their demo
- * seed records while preserving user-added classes and records.
- */
-export function migrateLegacyDefaultClasses(state: AppState): AppState {
-  const nextClasses = (state.classes || []).filter(c => !LEGACY_DEFAULT_CLASS_IDS.has(c.id));
-  const safeClasses = nextClasses.length > 0 ? nextClasses : state.classes;
-
-  const nextSubjectsByClass: Record<string, string[]> = {};
-  for (const [cid, list] of Object.entries(state.subjectsByClass || {})) {
-    if (!LEGACY_DEFAULT_CLASS_IDS.has(cid)) {
-      nextSubjectsByClass[cid] = list;
-    }
-  }
-
-  const nextStudents = (state.students || []).filter(s => !LEGACY_DEFAULT_CLASS_IDS.has(s.classId));
-  const validStudentIds = new Set(nextStudents.map(s => s.id));
-
-  const nextAssessments = (state.assessments || []).filter(
-    a => !LEGACY_DEFAULT_ASSESSMENT_IDS.has(a.id) && !LEGACY_DEFAULT_CLASS_IDS.has(a.classId)
-  );
-  const nextSchedules = (state.schedules || []).filter(
-    sc => !LEGACY_DEFAULT_SCHEDULE_IDS.has(sc.id) && !LEGACY_DEFAULT_CLASS_IDS.has(sc.classId)
-  );
-  const nextJournals = (state.journals || []).filter(
-    jn => !LEGACY_DEFAULT_JOURNAL_IDS.has(jn.id) && !LEGACY_DEFAULT_CLASS_IDS.has(jn.classId)
-  );
-
-  const nextAttendance: AppState['attendance'] = {};
-  for (const [dateISO, byCls] of Object.entries(state.attendance || {})) {
-    const cleanByCls: Record<string, Record<string, AttendanceCell>> = {};
-    for (const [cid, cellMap] of Object.entries(byCls || {})) {
-      if (!LEGACY_DEFAULT_CLASS_IDS.has(cid)) {
-        cleanByCls[cid] = cellMap;
-      }
-    }
-    if (Object.keys(cleanByCls).length > 0) {
-      nextAttendance[dateISO] = cleanByCls;
-    }
-  }
-
-  const nextGrades: GradeMap = {};
-  for (const [sid, map] of Object.entries(state.grades || {})) {
-    if (!validStudentIds.has(sid)) continue;
-    const cleanMap: Record<string, number | string> = {};
-    for (const [aid, val] of Object.entries(map || {})) {
-      if (!LEGACY_DEFAULT_ASSESSMENT_IDS.has(aid)) {
-        cleanMap[aid] = val;
-      }
-    }
-    nextGrades[sid] = cleanMap;
-  }
-
-  const nextActiveClassId = safeClasses.some(c => c.id === state.activeClassId)
-    ? state.activeClassId
-    : safeClasses[0]?.id || 'V';
-
-  return {
-    ...state,
-    schemaVersion: 4,
-    activeClassId: nextActiveClassId,
-    classes: safeClasses,
-    subjectsByClass: nextSubjectsByClass,
-    students: nextStudents,
-    assessments: nextAssessments,
-    grades: nextGrades,
-    schedules: nextSchedules,
-    journals: nextJournals,
-    attendance: nextAttendance
-  };
-}
+/* ==================== Homeroom Duty, Per-Subject/Per-TP KKTP & Class/Subject CRUD ==================== */
 
 /** Returns true if the teacher has homeroom duty (`roleType === 'kelas'`) in the given school scope. */
 export function hasHomeroomDuty(

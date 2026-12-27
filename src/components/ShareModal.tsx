@@ -22,7 +22,7 @@ import {
   triggerBlobDownload
 } from '../utils/officialExport';
 import { BRAND_CONFIG } from '../config/brand';
-import { getAccentPalette, shouldHideBrandFooter } from '../domain/supporter';
+import { getAccentPalette, shouldHideBrandFooter } from '../domain/appAccess';
 import { AppAccessState } from '../types';
 import { Logo } from './Logo';
 import { Modal } from './Modal';

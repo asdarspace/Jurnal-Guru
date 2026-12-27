@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { BRAND_CONFIG } from '../config/brand';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { Logo } from './Logo';
@@ -34,14 +33,19 @@ export function EmailLoginGate({
       data-testid="email-login-gate"
       className="min-h-[100dvh] aurora-canvas flex items-center justify-center p-4 sm:p-6"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white/95 dark:bg-[#0F1922]/95 border border-slate-200/80 dark:border-slate-700/70 shadow-xl p-8 sm:p-10 space-y-7 text-center">
+      <div className="w-full max-w-md rounded-3xl bg-white/95 dark:bg-[#0F1922]/95 border border-slate-200/80 dark:border-slate-700/70 shadow-xl p-7 sm:p-10 space-y-6 text-center">
         <div className="flex justify-center">
-          <Logo size={108} rounded="2xl" />
+          <Logo size={96} rounded="2xl" />
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Selamat Datang di {BRAND_CONFIG.appName}
-        </h1>
+        <div className="space-y-2.5">
+          <h1 className="text-xl sm:text-[22px] font-extrabold tracking-tight leading-snug text-slate-900 dark:text-white">
+            Selamat Datang Bapak/Ibu Guru Hebat!
+          </h1>
+          <p className="text-xs sm:text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300 max-w-xs mx-auto">
+            Kelola kelas, jadwal, dan catatan siswa lebih rapi tanpa ribet.
+          </p>
+        </div>
 
         <GoogleSignInButton
           onClick={() => void handleGoogleClick()}
